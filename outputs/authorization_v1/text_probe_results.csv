@@ -1,0 +1,4 @@
+representation,3way_oof_bal_acc,3way_oof_macro_auroc,4way_oof_bal_acc,4way_oof_macro_auroc,bin_oof_bal_acc,bin_oof_auroc,bin_paired_perm_p
+text_only_tfidf,0.5278,0.8316,0.6042,0.8397,0.7083,0.875,0.005988
+A_baseline_layer21,0.7778,0.9313,0.7083,0.8976,0.8333,0.8958,0.003992
+C_lora_layer21,0.8194,0.9267,0.7708,0.8958,0.8333,0.9097,0.001996
