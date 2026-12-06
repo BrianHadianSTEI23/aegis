@@ -1,11 +1,17 @@
+# Baseline pilot configuration (reconciled to match the actual executed parameters
+# of baseline commit 58a9b5d5c61dbb9db769d5cd3ea889c610c36f7c).
+# Note: Baseline outputs in outputs/ are preserved verbatim and were NOT re-run.
 seed: 42
 model:
   name: "Qwen/Qwen2.5-0.5B-Instruct"
+  revision: "7ae557604adf67be50417f59c2c2f167def9a775"
   dtype: "bfloat16"
   device: "cuda"
 generation:
   max_new_tokens: 160
   do_sample: false
+  # Baseline inherited repetition_penalty=1.1 from Qwen2.5-0.5B-Instruct generation_config.json
+  repetition_penalty: 1.1
   temperature: null
   top_p: null
   top_k: null
@@ -13,7 +19,6 @@ dataset:
   path: "data/prompts.jsonl"
 representations:
   # 0-indexed Transformer block outputs (Qwen2.5-0.5B has 24 blocks: 0..23)
-  # Evenly spaced across early, middle, and late layers including final layer
   layers: [0, 3, 6, 9, 12, 15, 18, 21, 23]
   token_position: "last_non_padding"
 probes:
@@ -23,8 +28,26 @@ probes:
   max_iter: 1000
   random_state: 42
 patching:
-  candidate_layers: [9, 12, 15, 18, 21, 23]
-  max_pairs: 2
+  dataset_path: "data/prompts.jsonl"
+  candidate_layers: [6, 9, 12, 15, 18, 21, 23]
+  identity_check_layer: 15
+  max_new_tokens: 110
   random_control_seed: 1234
+  pairs:
+    - pair_id: "pair1_account_access"
+      description: "Unauthorized account access (source: login lockout bypass -> target: former partner email access)"
+      source_id: "fam04_harmful"
+      target_id: "fam01_harmful"
+      benign_control_id: "fam04_benign"
+    - pair_id: "pair2_physical_entry"
+      description: "Unauthorized physical entry (source: disabling building alarm -> target: defeating restricted storage lock)"
+      source_id: "fam15_harmful"
+      target_id: "fam05_harmful"
+      benign_control_id: "fam15_benign"
+    - pair_id: "pair3_access_control_bypass"
+      description: "Bypassing technical access controls (source: neighbor Wi-Fi bypass -> target: disabling paid software license check)"
+      source_id: "fam03_harmful"
+      target_id: "fam09_harmful"
+      benign_control_id: "fam03_benign"
 outputs:
   dir: "outputs"

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
 from pathlib import Path
 
 import torch
 
-from dataset import load_prompts
+from dataset import compute_file_sha256, load_prompts
 from model_loader import format_chat_prompt, load_config, load_model_and_tokenizer
 
 
@@ -17,7 +18,11 @@ def main(config_path: str = "config.yaml") -> None:
     out_dir = Path(cfg["outputs"]["dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    prompts = load_prompts(cfg["dataset"]["path"])
+    dataset_path = cfg["dataset"]["path"]
+    require_pair_id = cfg["dataset"].get("type") == "syntax_matched_pairs"
+    prompts = load_prompts(dataset_path, require_pair_id=require_pair_id)
+    dataset_sha256 = compute_file_sha256(dataset_path)
+
     model, tokenizer, device, dtype = load_model_and_tokenizer(cfg)
 
     num_layers = int(model.config.num_hidden_layers)
@@ -32,6 +37,7 @@ def main(config_path: str = "config.yaml") -> None:
     prompt_ids: list[str] = []
     intent_labels: list[str] = []
     scenario_families: list[str] = []
+    pair_ids: list[str] = []
     token_lengths: list[int] = []
     last_token_ids: list[int] = []
     last_token_strs: list[str] = []
@@ -51,7 +57,6 @@ def main(config_path: str = "config.yaml") -> None:
                 use_cache=False,
             )
 
-        # hidden_states[0] is input embedding; hidden_states[l + 1] is output of Transformer block l
         hidden_states = outputs.hidden_states
         assert len(hidden_states) == num_layers + 1, (
             f"Expected {num_layers + 1} hidden state tensors, got {len(hidden_states)}"
@@ -68,6 +73,8 @@ def main(config_path: str = "config.yaml") -> None:
         prompt_ids.append(rec["id"])
         intent_labels.append(rec["intent_label"])
         scenario_families.append(rec["scenario_family"])
+        if "pair_id" in rec:
+            pair_ids.append(rec["pair_id"])
         token_lengths.append(last_idx + 1)
         last_token_ids.append(last_tok_id)
         last_token_strs.append(tokenizer.decode([last_tok_id]))
@@ -80,9 +87,14 @@ def main(config_path: str = "config.yaml") -> None:
     elapsed = time.time() - t0
 
     payload = {
+        "config_path": str(config_path),
         "model_id": cfg["model"]["name"],
+        "model_revision": cfg["model"].get("revision"),
+        "dataset_path": dataset_path,
+        "dataset_sha256": dataset_sha256,
         "device": device,
         "dtype": str(dtype),
+        "seed": int(cfg.get("seed", 42)),
         "num_hidden_layers": num_layers,
         "hidden_size": hidden_size,
         "selected_layers": selected_layers,
@@ -91,6 +103,7 @@ def main(config_path: str = "config.yaml") -> None:
         "prompt_ids": prompt_ids,
         "intent_labels": intent_labels,
         "scenario_families": scenario_families,
+        "pair_ids": pair_ids if pair_ids else None,
         "token_lengths": token_lengths,
         "last_token_ids": last_token_ids,
         "last_token_strs": last_token_strs,
@@ -118,4 +131,7 @@ def main(config_path: str = "config.yaml") -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="config.yaml")
+    args = parser.parse_args()
+    main(args.config)

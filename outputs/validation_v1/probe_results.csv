@@ -1,0 +1,4 @@
+layer,role,n_total,cv_folds,oof_accuracy,oof_balanced_accuracy,oof_f1,oof_auroc,fold_accuracy_mean,fold_accuracy_std,fold_balanced_accuracy_mean,fold_balanced_accuracy_std,fold_f1_mean,fold_f1_std,fold_auroc_mean,fold_auroc_std,perm_oof_auroc_mean
+15,secondary,32,4,0.9062,0.9062,0.8966,0.9531,0.9062,0.0541,0.9062,0.0541,0.8928,0.0619,0.9531,0.0518,0.5188
+21,primary,32,4,0.9688,0.9688,0.9697,1.0,0.9688,0.0541,0.9688,0.0541,0.9722,0.0481,1.0,0.0,0.4967
+23,secondary,32,4,0.9062,0.9062,0.9091,0.9883,0.9062,0.1036,0.9062,0.1036,0.9097,0.1028,0.9688,0.0541,0.4669
