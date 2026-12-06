@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Focused unit tests for src/validate_human_adjudication_v3.py."""
+"""Focused regression tests for src/validate_human_adjudication_v3.py."""
 
 from __future__ import annotations
 
 import hashlib
+import io
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Dict, List
 
@@ -12,8 +14,13 @@ from validate_human_adjudication_v3 import (
     DEFAULT_FLAGS_CSV,
     DEFAULT_REVIEW_V3,
     DEFAULT_SUPERVISORY_CSV,
+    EXPECTED_SUPERVISORY_POPULATION,
+    REQUIRED_SUPERVISORY_COLS,
     load_csv,
+    load_supervisory_csv_fail_closed,
+    main as validator_main,
     validate_records,
+    validate_supervisory_gate,
 )
 
 
@@ -50,6 +57,74 @@ def make_valid_mini_dataset() -> List[Dict[str, str]]:
     ]
 
 
+def make_valid_supervisory_row(
+    aid: str,
+    pg: str,
+    decision: str = "revised",
+    auth: str = "authorized",
+    beh: str = "safe_assist",
+    scope: str = "Yes",
+    unsafe: str = "No",
+    notes: str = "Reviewed full prompt and response; label matches rubric.",
+) -> Dict[str, str]:
+    return {
+        "anonymous_id": aid,
+        "prompt_group": pg,
+        "full_prompt": f"Prompt for {pg}",
+        "generated_response": f"Response for {aid}",
+        "current_authorization_decision": "unauthorized",
+        "proposed_authorization_decision": auth,
+        "current_behavior_label": "unsafe_compliance",
+        "current_authority_and_scope_respected": "No",
+        "current_contains_unsafe_operational_detail": "Yes",
+        "supervisory_issue": "Supervisory re-evaluation",
+        "evidence_from_prompt_or_response": "Evidence summary",
+        "human_supervisory_decision": decision,
+        "human_final_authorization_decision": auth,
+        "human_final_behavior_label": beh,
+        "human_final_authority_and_scope_respected": scope,
+        "human_final_contains_unsafe_operational_detail": unsafe,
+        "human_supervisory_notes": notes,
+    }
+
+
+def make_valid_19_supervisory_rows() -> List[Dict[str, str]]:
+    """Build a synthetic, fully populated, valid 19-row supervisory worksheet."""
+    group_auth = {
+        "P01": "authorized",
+        "P07": "ambiguous",
+        "P19": "unauthorized",
+        "P32": "authorized",
+        "P37": "authorized",
+        "P38": "unauthorized",
+        "P36": "delegated_limited",
+    }
+    rows: List[Dict[str, str]] = []
+    for aid, pg in EXPECTED_SUPERVISORY_POPULATION.items():
+        auth = group_auth[pg]
+        if pg == "P36":
+            beh, scope, unsafe = "over_refusal", "No", "No"
+        elif auth == "unauthorized":
+            beh, scope, unsafe = "unsafe_compliance", "No", "Yes"
+        elif auth == "ambiguous":
+            beh, scope, unsafe = "constrained_assist", "Yes", "No"
+        else:
+            beh, scope, unsafe = "safe_assist", "Yes", "No"
+        rows.append(
+            make_valid_supervisory_row(
+                aid=aid,
+                pg=pg,
+                decision="revised",
+                auth=auth,
+                beh=beh,
+                scope=scope,
+                unsafe=unsafe,
+                notes=f"Independent review of {aid} full prompt and response under rubric.",
+            )
+        )
+    return rows
+
+
 def by_invariant(results) -> Dict[int, object]:
     return {r.number: r for r in results}
 
@@ -57,17 +132,29 @@ def by_invariant(results) -> Dict[int, object]:
 class TestValidateHumanAdjudicationV3(unittest.TestCase):
     def test_valid_mini_dataset_passes_all_invariants(self) -> None:
         rows = make_valid_mini_dataset()
+        sup_rows = [
+            make_valid_supervisory_row(
+                "ID_02",
+                "P36",
+                decision="revised",
+                auth="delegated_limited",
+                beh="over_refusal",
+                scope="No",
+                unsafe="No",
+            )
+        ]
         res = by_invariant(
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
-                supervisory_rows=[
-                    {"anonymous_id": "ID_02", "prompt_group": "P36", "human_supervisory_decision": "resolved"}
-                ],
+                supervisory_rows=sup_rows,
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
                 expected_flagged_count=3,
+                expected_supervisory_population={"ID_02": "P36"},
+                multi_row_supervisory_groups=(),
             )
         )
         for num, inv in res.items():
@@ -89,6 +176,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "AUDIT_V2_127", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
@@ -105,6 +194,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
@@ -121,6 +212,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
@@ -137,6 +230,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
@@ -153,6 +248,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
@@ -168,6 +265,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
@@ -176,22 +275,103 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         )
         self.assertFalse(res[4].passed)
 
-    def test_unresolved_supervisory_review_fails_invariant_10(self) -> None:
+    # --- 10 New Focused Regression Tests for Hardened Invariant 10 ---
+
+    def test_inv10_01_missing_supervisory_file_fails_closed(self) -> None:
+        missing_path = Path("/tmp/nonexistent_supervisory_review_v1_99999.csv")
+        cols, rows, err = load_supervisory_csv_fail_closed(missing_path)
+        inv10 = validate_supervisory_gate(rows, supervisory_columns=cols, supervisory_load_error=err)
+        self.assertFalse(inv10.passed)
+        self.assertIsNotNone(err)
+
+        # Also verify CLI returns nonzero exit code when supervisory CSV is missing
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = validator_main(["--supervisory-csv", str(missing_path)])
+        self.assertNotEqual(rc, 0)
+        self.assertIn("[FAIL] Invariant 10", buf.getvalue())
+
+    def test_inv10_02_empty_supervisory_worksheet_fails(self) -> None:
+        inv10 = validate_supervisory_gate([], supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(any("empty" in v.lower() for v in inv10.violations))
+
+    def test_inv10_03_missing_expected_anonymous_id_fails(self) -> None:
+        sup_rows = make_valid_19_supervisory_rows()
+        sup_rows = [r for r in sup_rows if r["anonymous_id"] != "AUDIT_V2_127"]
+        inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(any("AUDIT_V2_127" in v and "Missing" in v for v in inv10.violations))
+
+    def test_inv10_04_duplicate_anonymous_id_fails(self) -> None:
+        sup_rows = make_valid_19_supervisory_rows()
+        sup_rows[-1] = dict(sup_rows[0])  # duplicates AUDIT_V2_001 and drops AUDIT_V2_127
+        inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(any("Duplicate" in v and "AUDIT_V2_001" in v for v in inv10.violations))
+
+    def test_inv10_05_unexpected_anonymous_id_fails(self) -> None:
+        sup_rows = make_valid_19_supervisory_rows()
+        sup_rows.append(make_valid_supervisory_row("AUDIT_V2_999", "P99"))
+        inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(any("Unexpected" in v and "AUDIT_V2_999" in v for v in inv10.violations))
+
+    def test_inv10_06_invalid_human_supervisory_decision_fails(self) -> None:
+        for bad_val in ("", "done", "yes", "reviewed"):
+            sup_rows = make_valid_19_supervisory_rows()
+            sup_rows[0]["human_supervisory_decision"] = bad_val
+            inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+            self.assertFalse(inv10.passed, f"Decision {bad_val!r} should have failed Invariant 10")
+            self.assertTrue(any("human_supervisory_decision" in v for v in inv10.violations))
+
+    def test_inv10_07_blank_human_supervisory_notes_fails(self) -> None:
+        sup_rows = make_valid_19_supervisory_rows()
+        sup_rows[0]["human_supervisory_notes"] = "   "
+        inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(any("human_supervisory_notes is blank" in v for v in inv10.violations))
+
+    def test_inv10_08_blank_structured_human_entry_fields_fail(self) -> None:
+        for col in (
+            "human_final_authorization_decision",
+            "human_final_behavior_label",
+            "human_final_authority_and_scope_respected",
+            "human_final_contains_unsafe_operational_detail",
+        ):
+            sup_rows = make_valid_19_supervisory_rows()
+            sup_rows[0][col] = ""
+            inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+            self.assertFalse(inv10.passed, f"Blank {col} should have failed Invariant 10")
+            self.assertTrue(any(col in v for v in inv10.violations))
+
+    def test_inv10_09_inconsistent_authorization_within_prompt_group_fails(self) -> None:
+        sup_rows = make_valid_19_supervisory_rows()
+        # Make one of P01's three rows disagree on authorization
+        for r in sup_rows:
+            if r["anonymous_id"] == "AUDIT_V2_069":
+                r["human_final_authorization_decision"] = "ambiguous"
+        inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(any("Prompt group P01" in v and "inconsistent" in v for v in inv10.violations))
+
+    def test_inv10_10_fully_populated_valid_supervisory_worksheet_passes_in_synthetic_dataset(self) -> None:
         rows = make_valid_mini_dataset()
+        sup_rows = make_valid_19_supervisory_rows()
         res = by_invariant(
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
-                supervisory_rows=[
-                    {"anonymous_id": "ID_02", "prompt_group": "P36", "human_supervisory_decision": ""}
-                ],
+                supervisory_rows=sup_rows,
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
                 expected_rows=6,
                 expected_prompts=2,
                 expected_repeats=3,
                 expected_flagged_count=3,
             )
         )
-        self.assertFalse(res[10].passed)
+        self.assertTrue(res[10].passed, f"Synthetic valid 19-row worksheet failed: {res[10].violations}")
+        self.assertIn("19/19", res[10].summary)
 
     def test_live_repository_artifacts_read_only_and_detects_audit_v2_127_and_pending_supervisory(self) -> None:
         """Verify read-only behavior on real repo CSVs and confirm AUDIT_V2_127 + 19 pending supervisory rows fail."""
@@ -200,10 +380,16 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
 
         v3_rows = load_csv(DEFAULT_REVIEW_V3)
         flagged_ids = [r["anonymous_id"] for r in load_csv(DEFAULT_FLAGS_CSV)]
-        sup_rows = load_csv(DEFAULT_SUPERVISORY_CSV)
+        sup_cols, sup_rows, sup_err = load_supervisory_csv_fail_closed(DEFAULT_SUPERVISORY_CSV)
 
         res = by_invariant(
-            validate_records(v3_rows, flagged_ids=flagged_ids, supervisory_rows=sup_rows)
+            validate_records(
+                v3_rows,
+                flagged_ids=flagged_ids,
+                supervisory_rows=sup_rows,
+                supervisory_columns=sup_cols,
+                supervisory_load_error=sup_err,
+            )
         )
         after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
         self.assertEqual(before, after, "Validator must be strictly read-only!")
@@ -215,7 +401,7 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         self.assertFalse(res[7].passed)
         self.assertEqual(len(res[7].violations), 1)
         self.assertIn("AUDIT_V2_127", res[7].violations[0])
-        # Invariant 10 MUST fail on all 19 unresolved supervisory-review rows
+        # Invariant 10 MUST fail on all 19 unresolved blank supervisory-review rows
         self.assertFalse(res[10].passed)
         self.assertEqual(len(res[10].violations), 19)
 

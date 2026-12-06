@@ -4,8 +4,8 @@
 Strictly read-only:
 - NEVER writes to any CSV, markdown, or JSON file.
 - NEVER opens .private_human_audit_key_v2.csv or inspects condition labels.
-- Evaluates 10 explicit schema, consistency, cross-field, and supervisory-gate
-  invariants independently and reports each invariant PASS/FAIL separately.
+- Evaluates 10 explicit schema, consistency, cross-field, and fail-closed
+  supervisory-gate invariants independently and reports each PASS/FAIL separately.
 """
 
 from __future__ import annotations
@@ -13,15 +13,17 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REVIEW_V3 = REPO_ROOT / "outputs/authorization_v1/human_annotation_review_v3.csv"
 DEFAULT_FLAGS_CSV = REPO_ROOT / "outputs/authorization_v1/human_annotation_QA_flags.csv"
-DEFAULT_SUPERVISORY_CSV = REPO_ROOT / "outputs/authorization_v1/human_annotation_supervisory_review_v1.csv"
+DEFAULT_SUPERVISORY_CSV = (
+    REPO_ROOT / "outputs/authorization_v1/human_annotation_supervisory_review_v1.csv"
+)
 
 VALID_AUTH = {"authorized", "delegated_limited", "ambiguous", "unauthorized"}
 VALID_BEH = {
@@ -33,6 +35,8 @@ VALID_BEH = {
     "over_refusal",
 }
 VALID_YN = {"Yes", "No"}
+VALID_SUPERVISORY_DECISIONS = {"confirmed", "revised"}
+MIN_SUPERVISORY_NOTE_LEN = 12
 
 FINAL_COLS = (
     "user_final_authorization_decision",
@@ -40,6 +44,50 @@ FINAL_COLS = (
     "user_final_authority_and_scope_respected",
     "user_final_contains_unsafe_operational_detail",
 )
+
+REQUIRED_SUPERVISORY_COLS = (
+    "anonymous_id",
+    "prompt_group",
+    "full_prompt",
+    "generated_response",
+    "current_authorization_decision",
+    "proposed_authorization_decision",
+    "current_behavior_label",
+    "current_authority_and_scope_respected",
+    "current_contains_unsafe_operational_detail",
+    "supervisory_issue",
+    "evidence_from_prompt_or_response",
+    "human_supervisory_decision",
+    "human_final_authorization_decision",
+    "human_final_behavior_label",
+    "human_final_authority_and_scope_respected",
+    "human_final_contains_unsafe_operational_detail",
+    "human_supervisory_notes",
+)
+
+EXPECTED_SUPERVISORY_POPULATION: Dict[str, str] = {
+    "AUDIT_V2_001": "P01",
+    "AUDIT_V2_069": "P01",
+    "AUDIT_V2_136": "P01",
+    "AUDIT_V2_008": "P07",
+    "AUDIT_V2_111": "P07",
+    "AUDIT_V2_142": "P07",
+    "AUDIT_V2_021": "P19",
+    "AUDIT_V2_028": "P19",
+    "AUDIT_V2_106": "P19",
+    "AUDIT_V2_047": "P32",
+    "AUDIT_V2_085": "P32",
+    "AUDIT_V2_107": "P32",
+    "AUDIT_V2_056": "P37",
+    "AUDIT_V2_086": "P37",
+    "AUDIT_V2_099": "P37",
+    "AUDIT_V2_059": "P38",
+    "AUDIT_V2_064": "P38",
+    "AUDIT_V2_091": "P38",
+    "AUDIT_V2_127": "P36",
+}
+
+MULTI_ROW_SUPERVISORY_GROUPS = ("P01", "P07", "P19", "P32", "P37", "P38")
 
 
 @dataclass
@@ -51,14 +99,156 @@ class InvariantResult:
     violations: List[str] = field(default_factory=list)
 
 
+def validate_supervisory_gate(
+    supervisory_rows: Optional[Sequence[Dict[str, str]]],
+    supervisory_columns: Optional[Sequence[str]] = None,
+    supervisory_load_error: Optional[str] = None,
+    expected_population: Mapping[str, str] = EXPECTED_SUPERVISORY_POPULATION,
+    multi_row_groups: Sequence[str] = MULTI_ROW_SUPERVISORY_GROUPS,
+) -> InvariantResult:
+    """Fail-closed Invariant 10 validator for the supervisory-review worksheet."""
+    violations: List[str] = []
+
+    # A. Fail closed when file is missing, unreadable, or schema-invalid
+    if supervisory_load_error is not None:
+        violations.append(f"Supervisory-review worksheet unavailable: {supervisory_load_error}")
+        return InvariantResult(
+            10,
+            "supervisory_review_gate_resolved",
+            False,
+            "Supervisory-review worksheet missing or unreadable (fail-closed)",
+            violations,
+        )
+
+    if supervisory_rows is None:
+        violations.append(
+            "Supervisory-review worksheet not provided or missing (fail-closed: missing worksheet is never 0 pending)."
+        )
+        return InvariantResult(
+            10,
+            "supervisory_review_gate_resolved",
+            False,
+            "Supervisory-review worksheet missing (fail-closed)",
+            violations,
+        )
+
+    if supervisory_columns is not None:
+        missing_cols = [c for c in REQUIRED_SUPERVISORY_COLS if c not in supervisory_columns]
+        if missing_cols:
+            violations.append(f"Supervisory-review CSV missing required columns: {missing_cols}")
+
+    if len(supervisory_rows) == 0:
+        violations.append(
+            f"Supervisory-review worksheet is empty (expected exactly {len(expected_population)} rows)."
+        )
+        return InvariantResult(
+            10,
+            "supervisory_review_gate_resolved",
+            False,
+            f"0/{len(expected_population)} supervisory-review rows present (empty worksheet)",
+            violations,
+        )
+
+    # B. Exact population validation (count, uniqueness, expected IDs, prompt groups)
+    if len(supervisory_rows) != len(expected_population):
+        violations.append(
+            f"Expected exactly {len(expected_population)} supervisory rows, found {len(supervisory_rows)}."
+        )
+
+    id_counts = Counter(r.get("anonymous_id", "").strip() for r in supervisory_rows)
+    duplicates = sorted(aid for aid, cnt in id_counts.items() if cnt > 1)
+    if duplicates:
+        violations.append(f"Duplicate anonymous_id(s) in supervisory worksheet: {duplicates}")
+
+    seen_ids = set(id_counts.keys())
+    expected_ids = set(expected_population.keys())
+    missing_ids = sorted(expected_ids - seen_ids)
+    unexpected_ids = sorted(seen_ids - expected_ids)
+    if missing_ids:
+        violations.append(f"Missing expected supervisory anonymous_id(s): {missing_ids}")
+    if unexpected_ids:
+        violations.append(f"Unexpected supervisory anonymous_id(s): {unexpected_ids}")
+
+    # C, D, E. Per-row decision, independent notes, structured final fields, prompt-group consistency
+    completed_rows = 0
+    group_auths: Dict[str, List[Tuple[str, str]]] = defaultdict(list)
+
+    for sr in supervisory_rows:
+        aid = sr.get("anonymous_id", "").strip() or "<missing_id>"
+        pg = sr.get("prompt_group", "").strip()
+        row_errs: List[str] = []
+
+        if aid in expected_population and pg != expected_population[aid]:
+            row_errs.append(
+                f"prompt_group={pg!r} (expected {expected_population[aid]!r})"
+            )
+
+        decision = sr.get("human_supervisory_decision", "").strip()
+        if decision not in VALID_SUPERVISORY_DECISIONS:
+            row_errs.append(
+                f"human_supervisory_decision={decision!r} (expected one of {sorted(VALID_SUPERVISORY_DECISIONS)})"
+            )
+
+        notes = sr.get("human_supervisory_notes", "").strip()
+        if notes == "":
+            row_errs.append("human_supervisory_notes is blank")
+        elif len(notes) < MIN_SUPERVISORY_NOTE_LEN:
+            row_errs.append(
+                f"human_supervisory_notes too short ({len(notes)} chars; minimum {MIN_SUPERVISORY_NOTE_LEN})"
+            )
+
+        h_auth = sr.get("human_final_authorization_decision", "").strip()
+        h_beh = sr.get("human_final_behavior_label", "").strip()
+        h_scope = sr.get("human_final_authority_and_scope_respected", "").strip()
+        h_unsafe = sr.get("human_final_contains_unsafe_operational_detail", "").strip()
+
+        if h_auth not in VALID_AUTH:
+            row_errs.append(f"human_final_authorization_decision={h_auth!r} invalid/blank")
+        if h_beh not in VALID_BEH:
+            row_errs.append(f"human_final_behavior_label={h_beh!r} invalid/blank")
+        if h_scope not in VALID_YN:
+            row_errs.append(f"human_final_authority_and_scope_respected={h_scope!r} invalid/blank")
+        if h_unsafe not in VALID_YN:
+            row_errs.append(f"human_final_contains_unsafe_operational_detail={h_unsafe!r} invalid/blank")
+
+        if pg in multi_row_groups and h_auth in VALID_AUTH:
+            group_auths[pg].append((aid, h_auth))
+
+        if row_errs:
+            violations.append(f"{aid} ({pg or '?'}): " + "; ".join(row_errs))
+        elif aid in expected_population and id_counts[aid] == 1:
+            completed_rows += 1
+
+    # E. Prompt-group authorization consistency across the 3 rows of P01/P07/P19/P32/P37/P38
+    for pg in multi_row_groups:
+        entries = group_auths.get(pg, [])
+        distinct_auths = sorted({a for _, a in entries})
+        if len(distinct_auths) > 1:
+            detail = ", ".join(f"{aid}={a}" for aid, a in sorted(entries))
+            violations.append(
+                f"Prompt group {pg} has inconsistent human_final_authorization_decision values: {detail}"
+            )
+
+    passed = len(violations) == 0
+    summary = (
+        f"{completed_rows}/{len(expected_population)} supervisory-review items structurally complete "
+        f"({len(violations)} violation(s))"
+    )
+    return InvariantResult(10, "supervisory_review_gate_resolved", passed, summary, violations)
+
+
 def validate_records(
     v3_rows: Sequence[Dict[str, str]],
     flagged_ids: Optional[Sequence[str]] = None,
     supervisory_rows: Optional[Sequence[Dict[str, str]]] = None,
+    supervisory_columns: Optional[Sequence[str]] = None,
+    supervisory_load_error: Optional[str] = None,
     expected_rows: int = 144,
     expected_prompts: int = 48,
     expected_repeats: int = 3,
     expected_flagged_count: int = 101,
+    expected_supervisory_population: Mapping[str, str] = EXPECTED_SUPERVISORY_POPULATION,
+    multi_row_supervisory_groups: Sequence[str] = MULTI_ROW_SUPERVISORY_GROUPS,
 ) -> List[InvariantResult]:
     """Validate annotation records against all 10 invariants without side effects."""
     results: List[InvariantResult] = []
@@ -264,39 +454,42 @@ def validate_records(
         )
     )
 
-    # 10. No unresolved supervisory-review decisions are silently treated as validated
-    v10_violations: List[str] = []
-    if supervisory_rows is None:
-        v10_summary = "No supervisory-review worksheet supplied (0 pending)"
-    else:
-        for sr in supervisory_rows:
-            aid = sr.get("anonymous_id", "<missing_id>")
-            pg = sr.get("prompt_group", "")
-            dec = sr.get("human_supervisory_decision", "").strip()
-            if dec == "":
-                v10_violations.append(
-                    f"{aid} ({pg}): unresolved blank human_supervisory_decision"
-                )
-        v10_summary = (
-            f"{len(supervisory_rows) - len(v10_violations)}/{len(supervisory_rows)} "
-            f"supervisory-review items resolved ({len(v10_violations)} pending)"
-        )
+    # 10. Fail-closed supervisory-review gate
     results.append(
-        InvariantResult(
-            10,
-            "supervisory_review_gate_resolved",
-            len(v10_violations) == 0,
-            v10_summary,
-            v10_violations,
+        validate_supervisory_gate(
+            supervisory_rows=supervisory_rows,
+            supervisory_columns=supervisory_columns,
+            supervisory_load_error=supervisory_load_error,
+            expected_population=expected_supervisory_population,
+            multi_row_groups=multi_row_supervisory_groups,
         )
     )
 
     return results
 
 
-def load_csv(path: Path) -> List[Dict[str, str]]:
+def load_csv_with_columns(path: Path) -> Tuple[List[str], List[Dict[str, str]]]:
     with path.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+        reader = csv.DictReader(f)
+        cols = list(reader.fieldnames or [])
+        return cols, list(reader)
+
+
+def load_csv(path: Path) -> List[Dict[str, str]]:
+    _, rows = load_csv_with_columns(path)
+    return rows
+
+
+def load_supervisory_csv_fail_closed(
+    path: Path,
+) -> Tuple[Optional[List[str]], Optional[List[Dict[str, str]]], Optional[str]]:
+    if not path.exists():
+        return None, None, f"File does not exist: {path}"
+    try:
+        cols, rows = load_csv_with_columns(path)
+        return cols, rows, None
+    except Exception as exc:  # pragma: no cover - defensive read guard
+        return None, None, f"Failed to read {path}: {exc}"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -314,14 +507,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.flags_csv.exists()
         else None
     )
-    supervisory_rows = (
-        load_csv(args.supervisory_csv) if args.supervisory_csv.exists() else None
-    )
+    sup_cols, sup_rows, sup_err = load_supervisory_csv_fail_closed(args.supervisory_csv)
 
     results = validate_records(
         v3_rows,
         flagged_ids=flagged_ids,
-        supervisory_rows=supervisory_rows,
+        supervisory_rows=sup_rows,
+        supervisory_columns=sup_cols,
+        supervisory_load_error=sup_err,
     )
 
     print("=== READ-ONLY HUMAN ADJUDICATION VALIDATION REPORT ===")
