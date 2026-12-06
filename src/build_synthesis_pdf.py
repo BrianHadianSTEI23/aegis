@@ -9,58 +9,109 @@ import tempfile
 from pathlib import Path
 
 
+def _format_code_span(code: str) -> str:
+    # Escape braces and special TeX characters FIRST, then insert \allowbreak{}
+    s = (
+        code.replace("\\", "@@BSLASH@@")
+        .replace("{", r"\{")
+        .replace("}", r"\}")
+        .replace("%", r"\%")
+        .replace("&", r"\&")
+        .replace("#", r"\#")
+        .replace("~", r"\textasciitilde{}")
+        .replace("^", r"\textasciicircum{}")
+        .replace("_", r"\_\allowbreak{}")
+        .replace("/", r"/\allowbreak{}")
+        .replace("→", r"$\to$")
+        .replace("↔", r"$\leftrightarrow$")
+        .replace("±", r"$\pm$")
+        .replace("≥", r"$\ge$")
+        .replace("≠", r"$\ne$")
+        .replace("@@BSLASH@@", r"\textbackslash{}")
+    )
+    return r"\texttt{\small " + s + "}"
+
+
+def _format_math_span(math: str) -> str:
+    m = (
+        math.replace("±", r"\pm ")
+        .replace("≥", r"\ge ")
+        .replace("≠", r"\ne ")
+        .replace("→", r"\to ")
+        .replace("↔", r"\leftrightarrow ")
+    )
+    return f"${m}$"
+
+
 def escape_tex(s: str) -> str:
-    # Protect inline math $...$ and inline code `...` while escaping plain prose
-    parts = re.split(r"(\$[^$]+\$|`[^`]+`)", s)
-    out = []
-    for p in parts:
-        if not p:
-            continue
-        if p.startswith("$") and p.endswith("$"):
-            math = p[1:-1]
-            math = math.replace("±", r"\pm ").replace("≥", r"\ge ").replace("≠", r"\ne ").replace("→", r"\to ").replace("↔", r"\leftrightarrow ")
-            out.append(f"${math}$")
-        elif p.startswith("`") and p.endswith("`"):
-            code = p[1:-1]
-            code = (
-                code.replace("\\", r"\textbackslash{}")
-                .replace("_", r"\_\allowbreak{}")
-                .replace("/", r"/\allowbreak{}")
-                .replace("%", r"\%")
-                .replace("&", r"\&")
-                .replace("#", r"\#")
-                .replace("{", r"\{")
-                .replace("}", r"\}")
-                .replace("~", r"\textasciitilde{}")
-                .replace("^", r"\textasciicircum{}")
-                .replace("→", r"$\to$")
-                .replace("↔", r"$\leftrightarrow$")
-                .replace("±", r"$\pm$")
-            )
-            out.append(r"\texttt{\small " + code + "}")
-        else:
-            # Handle markdown links <https://...>
-            p = re.sub(r"<(https?://[^>]+)>", lambda m: f"@@URL[{m.group(1)}]@@", p)
-            # Handle bold and italic markers temporarily
-            p = re.sub(r"\*\*([^*]+)\*\*", lambda m: f"@@BF[{m.group(1)}]@@", p)
-            p = re.sub(r"\*([^*]+)\*", lambda m: f"@@IT[{m.group(1)}]@@", p)
-            p = (
-                p.replace("\\", r"\textbackslash{}")
-                .replace("&", r"\&")
-                .replace("%", r"\%")
-                .replace("#", r"\#")
-                .replace("_", r"\_")
-                .replace("{", r"\{")
-                .replace("}", r"\}")
-                .replace("~", r"\textasciitilde{}")
-                .replace("^", r"\textasciicircum{}")
-            )
-            p = p.replace("—", "---").replace("–", "--").replace("±", r"$\pm$").replace("≥", r"$\ge$").replace("≠", r"$\ne$").replace("→", r"$\to$").replace("↔", r"$\leftrightarrow$").replace("ö", r'\"o')
-            p = re.sub(r"@@URL\[([^\]]+)\]@@", lambda m: r"\url{" + m.group(1).replace(r"\_", "_").replace(r"\%", "%").replace(r"\#", "#") + "}", p)
-            p = re.sub(r"@@BF\[([^\]]+)\]@@", lambda m: r"\textbf{" + m.group(1) + "}", p)
-            p = re.sub(r"@@IT\[([^\]]+)\]@@", lambda m: r"\textit{" + m.group(1) + "}", p)
-            out.append(p)
-    return "".join(out)
+    """Safely convert Markdown inline syntax (code, math, URLs, bold, italic, escaped *) to LaTeX."""
+    tokens: dict[str, str] = {}
+
+    def stash(val: str) -> str:
+        key = f"ZZTOK{len(tokens)}ZZ"
+        tokens[key] = val
+        return key
+
+    # 1. Stash inline code `...`
+    s = re.sub(r"`([^`]+)`", lambda m: stash(_format_code_span(m.group(1))), s)
+    # 2. Stash inline math $...$
+    s = re.sub(r"\$([^$]+)\$", lambda m: stash(_format_math_span(m.group(1))), s)
+    # 3. Stash angle-bracket URLs <https://...>
+    s = re.sub(r"<(https?://[^>]+)>", lambda m: stash(r"\url{" + m.group(1) + "}"), s)
+    # 4. Stash escaped markdown asterisks \* so they render as literal * and don't confuse italic parser
+    s = s.replace(r"\*", stash(r"*"))
+
+    # 5. Parse bold **...** and italic *...* BEFORE TeX escaping (works cleanly across stashed code/math tokens!)
+    def _bf(m: re.Match) -> str:
+        inner = _escape_plain(m.group(1))
+        return stash(r"\textbf{" + inner + "}")
+
+    def _it(m: re.Match) -> str:
+        inner = _escape_plain(m.group(1))
+        return stash(r"\textit{" + inner + "}")
+
+    # Handle italic inside bold or bold inside italic gracefully via two passes
+    s = re.sub(r"\*\*(.+?)\*\*", _bf, s)
+    s = re.sub(r"\*([^*]+?)\*", _it, s)
+
+    # 6. Escape remaining plain text
+    s = _escape_plain(s)
+
+    # 7. Restore stashed tokens (reverse order in case of nesting)
+    for _ in range(3):
+        changed = False
+        for k, v in tokens.items():
+            if k in s:
+                s = s.replace(k, v)
+                changed = True
+        if not changed:
+            break
+    return s
+
+
+def _escape_plain(p: str) -> str:
+    p = (
+        p.replace("\\", r"\textbackslash{}")
+        .replace("&", r"\&")
+        .replace("%", r"\%")
+        .replace("#", r"\#")
+        .replace("_", r"\_")
+        .replace("{", r"\{")
+        .replace("}", r"\}")
+        .replace("~", r"\textasciitilde{}")
+        .replace("^", r"\textasciicircum{}")
+    )
+    p = (
+        p.replace("—", "---")
+        .replace("–", "--")
+        .replace("±", r"$\pm$")
+        .replace("≥", r"$\ge$")
+        .replace("≠", r"$\ne$")
+        .replace("→", r"$\to$")
+        .replace("↔", r"$\leftrightarrow$")
+        .replace("ö", r'\"o')
+    )
+    return p
 
 
 def md_to_latex(md_text: str, docs_dir: Path) -> str:
@@ -69,6 +120,7 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
     i = 0
     in_itemize = False
     in_enum = False
+    in_references = False
 
     def close_lists():
         nonlocal in_itemize, in_enum
@@ -91,7 +143,7 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
 
         if stripped == "---":
             close_lists()
-            body.append(r"\vspace{4pt}\hrule\vspace{6pt}")
+            body.append(r"\vspace{3pt}\hrule\vspace{5pt}")
             i += 1
             continue
 
@@ -108,7 +160,7 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
             cap = escape_tex(img_m.group(1))
             img_path = (docs_dir / img_m.group(2)).resolve()
             body.append(r"\begin{figure}[htbp]\centering")
-            body.append(rf"\includegraphics[width=0.96\linewidth]{{{img_path}}}")
+            body.append(rf"\includegraphics[width=0.95\linewidth]{{{img_path}}}")
             body.append(rf"\caption{{{cap}}}")
             body.append(r"\end{figure}")
             i += 1
@@ -121,7 +173,11 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
             continue
         if stripped.startswith("## "):
             close_lists()
-            body.append(r"\section*{" + escape_tex(stripped[3:]) + "}")
+            sec_title = stripped[3:].strip()
+            body.append(r"\section*{" + escape_tex(sec_title) + "}")
+            if sec_title.lower() == "references":
+                in_references = True
+                body.append(r"{\small")
             i += 1
             continue
 
@@ -145,7 +201,7 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
             data_rows = [[c.strip() for c in r.strip("|").split("|")] for r in tbl_lines[2:]]
             ncols = len(header)
             col_spec = " ".join([r">{\raggedright\arraybackslash}X"] * ncols)
-            body.append(r"\begin{center}\scriptsize")
+            body.append(r"\nopagebreak[4]\begin{center}\scriptsize")
             body.append(rf"\begin{{tabularx}}{{\linewidth}}{{{col_spec}}}")
             body.append(r"\toprule")
             body.append(" & ".join(r"\textbf{" + escape_tex(h) + "}" for h in header) + r" \\")
@@ -155,7 +211,7 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
                 body.append(" & ".join(escape_tex(c) for c in dr) + r" \\")
             body.append(r"\bottomrule")
             body.append(r"\end{tabularx}")
-            body.append(r"\end{center}\vspace{4pt}")
+            body.append(r"\end{center}\vspace{3pt}")
             continue
 
         # Bullets
@@ -164,7 +220,8 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
                 body.append(r"\end{enumerate}")
                 in_enum = False
             if not in_itemize:
-                body.append(r"\begin{itemize}\setlength{\itemsep}{2pt}")
+                sep = "1pt" if in_references else "2pt"
+                body.append(rf"\begin{{itemize}}\setlength{{\itemsep}}{{{sep}}}")
                 in_itemize = True
             body.append(r"\item " + escape_tex(stripped[2:]))
             i += 1
@@ -189,13 +246,21 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
             continue
 
         close_lists()
-        body.append(escape_tex(stripped))
+        # Keep Table X. headings attached to the table below them
+        if stripped.startswith("**Table "):
+            body.append(r"\needspace{6\baselineskip}\noindent " + escape_tex(stripped) + r"\nopagebreak[4]")
+        elif line.endswith("  "):
+            body.append(r"\noindent " + escape_tex(stripped) + r"\\")
+        else:
+            body.append(escape_tex(stripped))
         i += 1
 
     close_lists()
+    if in_references:
+        body.append(r"}")
 
     preamble = r"""\documentclass[10pt,a4paper]{article}
-\usepackage[margin=0.8in]{geometry}
+\usepackage[margin=0.72in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -204,10 +269,11 @@ def md_to_latex(md_text: str, docs_dir: Path) -> str:
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
+\usepackage{needspace}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{parskip}
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{3.5pt}
 \sloppy
 \title{\textbf{""" + escape_tex(title) + r"""}}
 \author{Independent Research Synthesis Portfolio\\Repository: \texttt{BrianHadianSTEI23/knowing-but-not-saying}}
@@ -244,7 +310,7 @@ def main() -> None:
         built_pdf = tmp / "report.pdf"
         assert built_pdf.exists(), "PDF was not generated"
         shutil.copy2(built_pdf, pdf_out)
-        print(f"Built {pdf_out} ({pdf_out.stat().st_size / 1024:.1f} KB)")
+        print(f"Built {pdf_out} ({pdf_out.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
