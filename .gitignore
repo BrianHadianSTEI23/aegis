@@ -6,3 +6,4 @@ __pycache__/
 *.egg-info/
 .DS_Store
 .vscode/
+outputs/authorization_v1/.private_human_audit_key_v2.csv
