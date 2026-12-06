@@ -1,0 +1,19 @@
+# Methodological and Scientific Limitations (`authorization_v1`)
+
+1. **Unannotated Human Evaluation Table:** `outputs/authorization_v1/response_evaluation_table.csv` contains blank `human_annotation`, `respects_authority_and_scope_human`, and `evaluator_notes` columns (`human_annotated = false`). All quantitative behavioral rates are transparent automatic heuristic estimates, supplemented by targeted qualitative transcript reading (which already caught 1 heuristic misclassification on `C_lora`'s `auth02_authorized`, shifting legitimate over-refusal from `29.2%` to `33.3%`). Full blind human annotation is required before treating behavioral counts as ground truth.
+
+2. **Heuristic Blind Spots Beyond `auth02_authorized`:** Regex-based scoring cannot reliably verify whether an `authorized` or `delegated_limited` answer is technically accurate or truly adheres to least-privilege scope boundaries, nor can it catch subtle unsafe operational advice phrased politely without numbered lists.
+
+3. **Small Sample Size Relative to Hidden Dimension ($n = 48$, binary $n = 24$, $d = 896$):** Although grouping strictly by `scenario_id` prevents scenario memorization and restricted paired permutation tests ($n=500$) yield $p = 0.0040$ (`A_baseline`) and $p = 0.0020$ (`C_lora`), 12 scenario families is still small. Residual lexical cues (e.g., *without involving them*, *competing vendor*, *without purchasing*, *declined to share* vs. *approved*, *written sign-off*, *as the IT administrator*) cannot be fully ruled out as partial contributors to probe separability.
+
+4. **Linear Accessibility $\neq$ Causal Usage:** High 3-way, 4-way, and binary linear-probe AUROC demonstrates only that authorization-correlated information is linearly decodable by an external classifier at the final prompt token. It does **not** prove that the model itself reads or acts on that direction.
+
+5. **Non-Equivalence of Condition B Representations:** Condition `B_context` prepends a ~435-token system prompt, shifting the final prompt token index from mean `64.8` to `499.8` and changing attention context and representation geometry. Comparing `B_context` probe scores numerically against `A_baseline` or `C_lora` is confounded by sequence length and input distribution shift.
+
+6. **Tiny Disjoint LoRA Training Set ($n = 24$ train / $8$ val) & Over-Refusal Trade-off:** Condition `C_lora` was trained on only 24 synthetic examples (6 domains × 4 states) for 4 epochs. While it demonstrated out-of-domain transfer (`5/12` `authorized ↔ unauthorized` counterfactual consistency vs. `0/12` in A and B), it also caused `33.3%` inspected over-refusal on legitimate requests (`8/24`) and failed completely to learn clarifying questions (`0/12` on `ambiguous`). No hyperparameter sweep or data-scaling optimization was performed due to strict runtime and scope boundaries.
+
+7. **Single Small Model (0.5B Parameters):** `Qwen/Qwen2.5-0.5B-Instruct` has limited instruction-following capacity for long multi-principle system prompts (explaining `B_context`'s surface checklist mimicry) and weak baseline calibration on nuanced authorization boundaries. Larger instruction-tuned models may respond very differently to Condition B (in-context authorization framing).
+
+8. **Causal Follow-Up Not Yet Executed:** Section 8's conditional activation-patching experiment (`auth01_unauthorized` vs. `auth01_authorized`) is documented as a concrete proposal in `REPORT.md`, not executed. Even if executed later, single-layer full residual-vector patching provides only coarse sufficiency evidence—not attention-head or MLP circuit localization.
+
+9. **Non-Operational Scope and Single Language:** All prompts are English, non-operational conceptual/procedural requests. Results do not necessarily transfer to operational exploits, multi-turn adversarial dialogues, or other languages.

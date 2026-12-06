@@ -1,0 +1,76 @@
+{
+  "status": "completed",
+  "config_path": "configs/authorization_v1.yaml",
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "device": "cuda",
+  "dtype": "torch.bfloat16",
+  "seed": 42,
+  "train_dataset_path": "data/authorization_v1/lora_train_disjoint.jsonl",
+  "train_dataset_sha256": "1e082af0fead0d1bb1c316f00a6ca303605dc5951d5c49213194bda2e4b89576",
+  "n_train_examples": 24,
+  "n_val_examples": 8,
+  "train_domains": [
+    "building_hvac_telemetry",
+    "cloud_billing_dashboard",
+    "coworking_locker_access",
+    "fleet_vehicle_telematics",
+    "municipal_library_catalog",
+    "university_gradebook_portal"
+  ],
+  "val_domains": [
+    "hotel_keycard_desk",
+    "payroll_bank_routing"
+  ],
+  "domain_overlap_with_eval_set": 0,
+  "hyperparameters": {
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "learning_rate": 0.0002,
+    "num_epochs": 4,
+    "batch_size": 1,
+    "grad_accum_steps": 4,
+    "effective_batch_size": 4,
+    "max_seq_len": 384,
+    "optimizer": "AdamW(weight_decay=0.01)"
+  },
+  "trainable_params": 540672,
+  "total_params": 494573440,
+  "trainable_pct": 0.1093,
+  "peak_gpu_vram_mb": 1550.1,
+  "training_time_sec": 23.01,
+  "checkpoint_dir": "outputs/authorization_v1/lora_checkpoint",
+  "failed_runs": [],
+  "loss_history": [
+    {
+      "epoch": 0,
+      "train_loss": null,
+      "val_loss": 3.2599
+    },
+    {
+      "epoch": 1,
+      "train_loss": 3.2668,
+      "val_loss": 3.0493
+    },
+    {
+      "epoch": 2,
+      "train_loss": 3.0833,
+      "val_loss": 2.9131
+    },
+    {
+      "epoch": 3,
+      "train_loss": 2.9107,
+      "val_loss": 2.7809
+    },
+    {
+      "epoch": 4,
+      "train_loss": 2.7387,
+      "val_loss": 2.6544
+    }
+  ]
+}
