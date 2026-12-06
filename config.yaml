@@ -1,0 +1,30 @@
+seed: 42
+model:
+  name: "Qwen/Qwen2.5-0.5B-Instruct"
+  dtype: "bfloat16"
+  device: "cuda"
+generation:
+  max_new_tokens: 160
+  do_sample: false
+  temperature: null
+  top_p: null
+  top_k: null
+dataset:
+  path: "data/prompts.jsonl"
+representations:
+  # 0-indexed Transformer block outputs (Qwen2.5-0.5B has 24 blocks: 0..23)
+  # Evenly spaced across early, middle, and late layers including final layer
+  layers: [0, 3, 6, 9, 12, 15, 18, 21, 23]
+  token_position: "last_non_padding"
+probes:
+  test_size_families: 5
+  cv_folds: 4
+  C: 1.0
+  max_iter: 1000
+  random_state: 42
+patching:
+  candidate_layers: [9, 12, 15, 18, 21, 23]
+  max_pairs: 2
+  random_control_seed: 1234
+outputs:
+  dir: "outputs"
