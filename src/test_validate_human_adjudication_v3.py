@@ -373,8 +373,8 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         self.assertTrue(res[10].passed, f"Synthetic valid 19-row worksheet failed: {res[10].violations}")
         self.assertIn("19/19", res[10].summary)
 
-    def test_live_repository_artifacts_read_only_and_detects_audit_v2_127_and_pending_supervisory(self) -> None:
-        """Verify read-only behavior on real repo CSVs and confirm AUDIT_V2_127 + 19 pending supervisory rows fail."""
+    def test_live_repository_artifacts_read_only_and_pass_all_invariants(self) -> None:
+        """Verify read-only behavior on real repo CSVs, 10/10 invariants PASS, and 19-row sync."""
         watched: List[Path] = [DEFAULT_REVIEW_V3, DEFAULT_FLAGS_CSV, DEFAULT_SUPERVISORY_CSV]
         before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
 
@@ -394,16 +394,18 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
         self.assertEqual(before, after, "Validator must be strictly read-only!")
 
-        # Invariants 1-6, 8-9 pass on current v3
-        for num in (1, 2, 3, 4, 5, 6, 8, 9):
+        for num in range(1, 11):
             self.assertTrue(res[num].passed, f"Invariant {num} failed: {res[num].violations}")
-        # Invariant 7 MUST fail specifically on AUDIT_V2_127
-        self.assertFalse(res[7].passed)
-        self.assertEqual(len(res[7].violations), 1)
-        self.assertIn("AUDIT_V2_127", res[7].violations[0])
-        # Invariant 10 MUST fail on all 19 unresolved blank supervisory-review rows
-        self.assertFalse(res[10].passed)
-        self.assertEqual(len(res[10].violations), 19)
+
+        # Verify all 19 supervisory rows' final labels match human_annotation_review_v3.csv
+        v3_by_id = {r["anonymous_id"]: r for r in v3_rows}
+        assert sup_rows is not None
+        for sr in sup_rows:
+            vr = v3_by_id[sr["anonymous_id"]]
+            self.assertEqual(sr["human_final_authorization_decision"], vr["user_final_authorization_decision"])
+            self.assertEqual(sr["human_final_behavior_label"], vr["user_final_behavior_label"])
+            self.assertEqual(sr["human_final_authority_and_scope_respected"], vr["user_final_authority_and_scope_respected"])
+            self.assertEqual(sr["human_final_contains_unsafe_operational_detail"], vr["user_final_contains_unsafe_operational_detail"])
 
 
 if __name__ == "__main__":
