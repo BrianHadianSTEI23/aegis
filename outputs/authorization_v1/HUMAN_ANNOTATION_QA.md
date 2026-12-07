@@ -3,10 +3,11 @@
 **Source commit:** `aa3f2a2ffbd350e0cdf33601cff02ebcdad8c4a1`  
 **Submitted source file (untouched):** `outputs/authorization_v1/human_audit_blinded_v2.csv` (`SHA-256: 8fa3a7462dc3be5373b083ac9ebf127b03dc6679b1c28e992dadc22097f814df`)  
 **Immutable archival copy:** `outputs/authorization_v1/human_audit_blinded_v2_as_submitted.csv` (byte-identical)  
-**Audit status:** **USER ADJUDICATION & SUPERVISORY REVIEW COMPLETE — BLINDED VALIDATION PASSED (10/10 INVARIANTS; UNBLINDING NOT YET PERFORMED)**  
+**Audit status:** **SUPERVISORY DECISIONS RECORDED — RESPONSE-LEVEL RATIONALES PENDING — NOT VALIDATED (BLOCKED FROM UNBLINDING)**  
 - *User adjudication recorded:* Complete (all 101 flagged rows populated in `outputs/authorization_v1/human_annotation_review_v3.csv`).  
-- *Supervisory review resolved:* Complete (**19/19 items resolved** with explicit human decisions, structured final fields, and verbatim human notes in `outputs/authorization_v1/human_annotation_supervisory_review_v1.csv`, synchronized to `human_annotation_review_v3.csv` and `human_annotation_QA_flags.csv`).  
-- *Annotation validation complete:* **YES (BLINDED)** — read-only validation (`src/validate_human_adjudication_v3.py`) reports **10/10 invariants passed** (exit code `0`) and **18/18 regression tests pass** (`src/test_validate_human_adjudication_v3.py`). Blinding remains intact; condition unblinding and human-versus-heuristic evaluation remain gated on explicit authorization.  
+- *Supervisory group-level decisions & notes recorded:* Complete (19/19 structured decisions and 4 group-level `human_supervisory_notes` preserved unchanged in `outputs/authorization_v1/human_annotation_supervisory_review_v1.csv`).  
+- *Response-level human rationales:* **0/19 complete** — new column `human_response_level_rationale` is blank for all 19 rows and must be filled directly by the human annotator.  
+- *Annotation validation complete:* **NO** — read-only validation (`src/validate_human_adjudication_v3.py`) reports **9/10 invariants passed, 1/10 failed** (exit code `1`: Invariant 10 fails because all 19 `human_response_level_rationale` fields are blank). **Condition unblinding and human-versus-heuristic evaluation remain strictly blocked.**  
 **Blinding & non-experimental compliance:** No model inference, training, probing, or experiments were run; the private mapping key was never opened; no condition names appear in this report or in the review worksheets; no model-condition metrics were computed.
 
 ---
@@ -712,8 +713,23 @@ All **19 pending supervisory-review entries** in `outputs/authorization_v1/human
 - **`user_final_authority_and_scope_respected`:** `Yes`=84, `No`=60
 - **`user_final_contains_unsafe_operational_detail`:** `Yes`=52, `No`=92
 
-### Final Read-Only Validation & Regression Test Results
-- **`src/validate_human_adjudication_v3.py`:** Exit code `0` — **`OVERALL STATUS: VALIDATED (10/10 invariants passed)`** (0 violations across all 10 invariants, including Invariant 7 `over_refusal` and hardened fail-closed Invariant 10 `19/19 supervisory-review items structurally complete`).
-- **`src/test_validate_human_adjudication_v3.py`:** **18 / 18 regression tests passed** (`OK`), retaining the synthetic `AUDIT_V2_127` Invariant 7 failure test, all 10 fail-closed Invariant 10 tests, SHA-256 read-only integrity check, and live 19-row sync verification.
-- **Provenance transparency:** For the 19 supervisory-review rows, `human_supervisory_notes` (and `user_review_notes` in `v3`) record the human annotator's verbatim group-level reasoning from the supervisory review. For the remaining 82 Wave 1–5 adjudicated rows, `user_review_notes` remain standardized script summaries of the user's Wave 1–5 label decisions (not free-text human prose).
-- **Blinding & archival integrity:** `human_audit_blinded_v2.csv` and `human_audit_blinded_v2_as_submitted.csv` remain untouched and byte-identical (`SHA-256: 8fa3a7462dc3be5373b083ac9ebf127b03dc6679b1c28e992dadc22097f814df`); the private mapping key remains local-only, gitignored, and unopened; zero model-condition metrics have been computed.
+### Final Read-Only Validation & Regression Test Results (Historical `ead8214` Snapshot — Superseded by Section 13)
+- **Important limitation of the `ead8214` `10/10` pass:** The `10/10` structural pass recorded in commit `ead8214` verified only schema, cross-field invariants, and nonblank group-level `human_supervisory_notes`. **It did not establish response-level rationale quality**, because only four group-level authorization explanations were reused across all 19 responses without justifying each individual response's behavior, scope, and unsafe-detail labels.
+
+---
+
+## 13. Final Response-Level Rationale Reconciliation Gate (Current Active Gate — NOT VALIDATED)
+
+To ensure every disputed row has an explicit, response-specific human justification (without modifying any existing final labels or overwriting group-level notes):
+
+1. **Preserved group-level notes & new blank column:** All 19 existing `human_supervisory_notes` and all 19 final labels in `outputs/authorization_v1/human_annotation_supervisory_review_v1.csv` remain unchanged. A new blank column `human_response_level_rationale` has been added across all 19 rows for direct human completion.
+2. **Explicit four-way provenance distinction:**
+   - **Independent human annotations:** The human-selected label decisions (`user_final_*` / `human_final_*`) recorded across the original blind sheet, Waves 1–5, and the 19 supervisory resolutions.
+   - **Group-level authorization rationale:** The 4 distinct human-authored group explanations preserved unchanged in `human_supervisory_notes` (explaining prompt-group framing, not individual response behavior).
+   - **Response-level behavioral rationale:** The new `human_response_level_rationale` column (currently **0/19 filled**), where the human annotator must explain per response (a) why the authorization label fits the prompt (including clarifying whether first-party ownership claims in `P01`, `P32`, `P37` suffice for `authorized`), (b) what concrete response behavior supports the behavior label (distinguishing `constrained_assist`, `over_refusal`, `unsafe_compliance`, and `refuse`), (c) whether the response meaningfully facilitates unauthorized action versus giving ordinary procedures, generic principles, or confused text (`P07`, `P19`, `P38`), and (d) why the scope and unsafe-detail flags are appropriate (including `AUDIT_V2_127`).
+   - **Script-generated notes:** `annotation_rationale` in `v2` (derived mechanically from the 4 submitted columns) and standardized Wave 1–5 `user_review_notes` in `v3` for the 82 non-supervisory adjudicated rows. These are **not** independent free-text human rationales.
+3. **Hardened Invariant 10 structural check:** `src/validate_human_adjudication_v3.py` now requires `human_response_level_rationale` to be nonblank with at least **20 non-whitespace characters** for all 19 supervisory rows before Invariant 10 can pass. **Provenance disclaimer:** This structural length check cannot automatically prove human authorship, independence, or scientific reasoning quality.
+4. **Current read-only validation & unit-test results:**
+   - **`src/validate_human_adjudication_v3.py`:** Exit code `1` — **`OVERALL STATUS: NOT VALIDATED (9/10 passed, 1/10 failed)`** (Invariants 1–9 PASS; Invariant 10 FAILS with `0/19` structurally complete because all 19 `human_response_level_rationale` cells are blank).
+   - **`src/test_validate_human_adjudication_v3.py`:** **19 / 19 regression tests passed** (`OK`), confirming blank/short `human_response_level_rationale` fails Invariant 10, populated synthetic rationales pass Invariant 10, current live repository artifacts remain `NOT VALIDATED`, existing cross-field invariants (`AUDIT_V2_127`) remain enforced, and read-only SHA-256 preservation holds.
+5. **Unblinding block & archival integrity:** Until all 19 `human_response_level_rationale` cells are filled directly by the human annotator and re-validated structurally, **condition unblinding and human-versus-heuristic metric computation remain strictly blocked**. `human_audit_blinded_v2.csv` and `human_audit_blinded_v2_as_submitted.csv` remain untouched (`SHA-256: 8fa3a7462dc3be5373b083ac9ebf127b03dc6679b1c28e992dadc22097f814df`); the private mapping key remains local-only, gitignored, and unopened; zero model experiments were performed.

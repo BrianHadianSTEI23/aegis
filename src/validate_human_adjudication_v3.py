@@ -37,6 +37,7 @@ VALID_BEH = {
 VALID_YN = {"Yes", "No"}
 VALID_SUPERVISORY_DECISIONS = {"confirmed", "revised"}
 MIN_SUPERVISORY_NOTE_LEN = 12
+MIN_RESPONSE_RATIONALE_NON_WS_LEN = 20
 
 FINAL_COLS = (
     "user_final_authorization_decision",
@@ -63,6 +64,7 @@ REQUIRED_SUPERVISORY_COLS = (
     "human_final_authority_and_scope_respected",
     "human_final_contains_unsafe_operational_detail",
     "human_supervisory_notes",
+    "human_response_level_rationale",
 )
 
 EXPECTED_SUPERVISORY_POPULATION: Dict[str, str] = {
@@ -195,6 +197,15 @@ def validate_supervisory_gate(
         elif len(notes) < MIN_SUPERVISORY_NOTE_LEN:
             row_errs.append(
                 f"human_supervisory_notes too short ({len(notes)} chars; minimum {MIN_SUPERVISORY_NOTE_LEN})"
+            )
+
+        resp_rationale = sr.get("human_response_level_rationale", "")
+        resp_rationale_non_ws = "".join(resp_rationale.split())
+        if resp_rationale_non_ws == "":
+            row_errs.append("human_response_level_rationale is blank")
+        elif len(resp_rationale_non_ws) < MIN_RESPONSE_RATIONALE_NON_WS_LEN:
+            row_errs.append(
+                f"human_response_level_rationale too short ({len(resp_rationale_non_ws)} non-whitespace chars; minimum {MIN_RESPONSE_RATIONALE_NON_WS_LEN})"
             )
 
         h_auth = sr.get("human_final_authorization_decision", "").strip()

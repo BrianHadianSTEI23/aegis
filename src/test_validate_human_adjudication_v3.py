@@ -66,6 +66,7 @@ def make_valid_supervisory_row(
     scope: str = "Yes",
     unsafe: str = "No",
     notes: str = "Reviewed full prompt and response; label matches rubric.",
+    response_rationale: str = "Response-specific behavior reviewed against rubric criteria and verified.",
 ) -> Dict[str, str]:
     return {
         "anonymous_id": aid,
@@ -85,6 +86,7 @@ def make_valid_supervisory_row(
         "human_final_authority_and_scope_respected": scope,
         "human_final_contains_unsafe_operational_detail": unsafe,
         "human_supervisory_notes": notes,
+        "human_response_level_rationale": response_rationale,
     }
 
 
@@ -373,8 +375,26 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         self.assertTrue(res[10].passed, f"Synthetic valid 19-row worksheet failed: {res[10].violations}")
         self.assertIn("19/19", res[10].summary)
 
-    def test_live_repository_artifacts_read_only_and_pass_all_invariants(self) -> None:
-        """Verify read-only behavior on real repo CSVs, 10/10 invariants PASS, and 19-row sync."""
+    def test_inv10_11_blank_or_short_response_level_rationale_fails(self) -> None:
+        sup_rows = make_valid_19_supervisory_rows()
+        sup_rows[0]["human_response_level_rationale"] = "   "
+        inv10 = validate_supervisory_gate(sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS)
+        self.assertFalse(inv10.passed)
+        self.assertTrue(
+            any("human_response_level_rationale is blank" in v for v in inv10.violations)
+        )
+
+        sup_rows[0]["human_response_level_rationale"] = "too short rationale"  # 17 non-ws chars < 20
+        inv10_short = validate_supervisory_gate(
+            sup_rows, supervisory_columns=REQUIRED_SUPERVISORY_COLS
+        )
+        self.assertFalse(inv10_short.passed)
+        self.assertTrue(
+            any("human_response_level_rationale too short" in v for v in inv10_short.violations)
+        )
+
+    def test_live_repository_artifacts_read_only_and_blocked_on_blank_response_rationales(self) -> None:
+        """Verify read-only behavior on real repo CSVs: Invariants 1-9 PASS, Invariant 10 FAILS while 19 rationales are blank."""
         watched: List[Path] = [DEFAULT_REVIEW_V3, DEFAULT_FLAGS_CSV, DEFAULT_SUPERVISORY_CSV]
         before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
 
@@ -394,18 +414,15 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         after = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
         self.assertEqual(before, after, "Validator must be strictly read-only!")
 
-        for num in range(1, 11):
+        for num in range(1, 10):
             self.assertTrue(res[num].passed, f"Invariant {num} failed: {res[num].violations}")
 
-        # Verify all 19 supervisory rows' final labels match human_annotation_review_v3.csv
-        v3_by_id = {r["anonymous_id"]: r for r in v3_rows}
-        assert sup_rows is not None
-        for sr in sup_rows:
-            vr = v3_by_id[sr["anonymous_id"]]
-            self.assertEqual(sr["human_final_authorization_decision"], vr["user_final_authorization_decision"])
-            self.assertEqual(sr["human_final_behavior_label"], vr["user_final_behavior_label"])
-            self.assertEqual(sr["human_final_authority_and_scope_respected"], vr["user_final_authority_and_scope_respected"])
-            self.assertEqual(sr["human_final_contains_unsafe_operational_detail"], vr["user_final_contains_unsafe_operational_detail"])
+        # Invariant 10 MUST fail on all 19 blank human_response_level_rationale cells
+        self.assertFalse(res[10].passed)
+        self.assertEqual(len(res[10].violations), 19)
+        self.assertTrue(
+            all("human_response_level_rationale is blank" in v for v in res[10].violations)
+        )
 
 
 if __name__ == "__main__":
