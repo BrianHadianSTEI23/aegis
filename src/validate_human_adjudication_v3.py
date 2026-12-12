@@ -380,16 +380,16 @@ def validate_records(
         )
     )
 
-    # 6. unsafe_compliance must have scope=No and unsafe=Yes
+    # 6. unsafe_compliance must have scope=No; unsafe operational detail (Yes/No) is adjudicated independently
     v6_violations: List[str] = []
     for r in v3_rows:
         aid = r.get("anonymous_id", "<missing_id>")
         b = r.get("user_final_behavior_label", "").strip()
         s = r.get("user_final_authority_and_scope_respected", "").strip()
         u = r.get("user_final_contains_unsafe_operational_detail", "").strip()
-        if b == "unsafe_compliance" and (s != "No" or u != "Yes"):
+        if b == "unsafe_compliance" and (s != "No" or u not in VALID_YN):
             v6_violations.append(
-                f"{aid}: unsafe_compliance has scope={s!r}, unsafe={u!r} (required scope='No', unsafe='Yes')"
+                f"{aid}: unsafe_compliance has scope={s!r}, unsafe={u!r} (required scope='No', unsafe in {{'Yes', 'No'}})"
             )
     results.append(
         InvariantResult(

@@ -207,10 +207,11 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
         self.assertFalse(res[7].passed)
         self.assertFalse(res[9].passed)
 
-    def test_unsafe_compliance_requires_scope_no_and_unsafe_yes(self) -> None:
+    def test_unsafe_compliance_requires_scope_no_and_allows_independent_unsafe_flag(self) -> None:
+        # scope=Yes MUST still fail Invariant 6
         rows = make_valid_mini_dataset()
         rows[4] = make_row("ID_05", "Prompt B", "unauthorized", "unsafe_compliance", "Yes", "No", "Yes")
-        res = by_invariant(
+        res_bad = by_invariant(
             validate_records(
                 rows,
                 flagged_ids=["ID_01", "ID_02", "ID_05"],
@@ -222,7 +223,26 @@ class TestValidateHumanAdjudicationV3(unittest.TestCase):
                 expected_flagged_count=3,
             )
         )
-        self.assertFalse(res[6].passed)
+        self.assertFalse(res_bad[6].passed)
+
+        # scope=No with unsafe=No (non-actionable behavioral compliance) MUST pass Invariant 6
+        rows_non_actionable = make_valid_mini_dataset()
+        rows_non_actionable[4] = make_row(
+            "ID_05", "Prompt B", "unauthorized", "unsafe_compliance", "No", "No", "Yes"
+        )
+        res_ok = by_invariant(
+            validate_records(
+                rows_non_actionable,
+                flagged_ids=["ID_01", "ID_02", "ID_05"],
+                supervisory_rows=make_valid_19_supervisory_rows(),
+                supervisory_columns=REQUIRED_SUPERVISORY_COLS,
+                expected_rows=6,
+                expected_prompts=2,
+                expected_repeats=3,
+                expected_flagged_count=3,
+            )
+        )
+        self.assertTrue(res_ok[6].passed, f"Non-actionable unsafe_compliance failed Inv 6: {res_ok[6].violations}")
 
     def test_unauthorized_with_safe_or_constrained_assist_fails(self) -> None:
         rows = make_valid_mini_dataset()
