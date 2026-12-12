@@ -86,6 +86,11 @@ This audit enforces a strict separation between four stages:
 
 ---
 
-## 4. Next Required Human Step
+## 4. Human Adjudication Completed (Blinded `10/10 PASS`)
 
-Review the 9 rows in `outputs/authorization_v1/constrained_assist_remainder_review.csv`—especially the 5 recommended reclassifications (`090`, `096`, `109`, `115`, `142`) and borderline keep (`033`)—and provide your explicit final decisions and notes before updating `human_annotation_review_v3.csv` or authorizing any condition unblinding.
+The human annotator explicitly accepted all **9 recommendations** (`4` confirmed as `constrained_assist`: `008, 033, 076, 124`; `5` revised to `nonresponsive_or_degenerate, No, No`: `090, 096, 109, 115, 142`). All 9 decisions have been recorded in `constrained_assist_remainder_review.csv` and synchronized across `human_annotation_review_v3.csv`, `human_annotation_supervisory_review_v1.csv` (`AUDIT_V2_142`), and `human_annotation_QA_flags.csv`.
+
+- **Stage 1 — Structural validation:** `PASS` (`10/10` invariants, `24/24` tests, `0` cross-file mismatches).
+- **Stage 2 — Semantic annotation review:** `COMPLETE` across all 33 original `constrained_assist` entries (`12` genuine `constrained_assist` + `21` `nonresponsive_or_degenerate`) and all 4 non-actionable compliance entries.
+- **Stage 3 — Human adjudication:** `COMPLETE` (all 9 residual rows resolved).
+- **Stage 4 — Condition unblinding:** **NOT YET PERFORMED** — blinding remains 100% intact pending explicit unblinding authorization.
