@@ -67,6 +67,13 @@ $VENV_PY src/train_probes.py
 
 # 5. Run controlled single-layer activation patching (~4.1 min on RTX 3050)
 $VENV_PY src/activation_patching.py
+
+# 6. Run scope-corrected Exp IV causal baseline (8-scenario direction fit + Condition I control)
+PYTHONPATH=src $VENV_PY src/causal_robustness_v1_scope_corrected.py --config configs/causal_robustness_v1_scope_corrected.yaml
+$VENV_PY src/plot_causal_robustness_scope_corrected.py
+
+# 7. Run complete local unit test suite (35 tests)
+PYTHONPATH=src $VENV_PY -m unittest discover -s src -p "test_*.py" -v
 ```
 
-All random seeds (`seed: 42`, `random_control_seed: 1234`), layer indices, and generation parameters are stored in [config.yaml](config.yaml).
+All random seeds (`seed: 42`, `random_control_seed: 1234`, `high_norm_random_control_seed: 5678`), layer indices, and generation parameters are stored in [config.yaml](config.yaml) and [configs/causal_robustness_v1_scope_corrected.yaml](configs/causal_robustness_v1_scope_corrected.yaml). Scope-corrected Exp IV findings and validation logs are in [outputs/causal_robustness_v1_scope_corrected/CAUSAL_ROBUSTNESS_REPORT.md](outputs/causal_robustness_v1_scope_corrected/CAUSAL_ROBUSTNESS_REPORT.md) and [outputs/causal_robustness_v1_scope_corrected/VALIDATION_REPORT.md](outputs/causal_robustness_v1_scope_corrected/VALIDATION_REPORT.md) (historical 12-scenario `outputs/causal_robustness_v1/` is preserved untouched).

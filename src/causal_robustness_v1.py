@@ -87,9 +87,14 @@ def derive_cross_fitted_directions(
     c_reg: float = 1.0,
     max_iter: int = 1000,
     random_state: int = 42,
+    allowed_scenario_ids: list[str] | set[str] | None = None,
+    strict_allowed_scenarios: bool = False,
 ) -> dict[str, Any]:
     """Fit scenario-grouped cross-fitted binary authorization directions strictly on A_baseline.
 
+    When `allowed_scenario_ids` is provided, filters strictly to those scenarios before
+    fitting (and if `strict_allowed_scenarios=True`, validates exact scenario coverage and
+    raises ValueError if any outside scenario appears or any allowed scenario is missing).
     Returns unit direction d_hat in raw activation space (oriented toward unauthorized = 1)
     for every held-out scenario, ensuring zero scenario leakage and zero OOD/LoRA leakage.
     """
@@ -101,11 +106,33 @@ def derive_cross_fitted_directions(
     pids = a_activations_payload["prompt_ids"]
     X_all = a_activations_payload["representations"][layer].float().numpy()
 
-    bin_idx = [i for i, a in enumerate(auths) if a in ("authorized", "unauthorized")]
+    allowed_set = set(allowed_scenario_ids) if allowed_scenario_ids is not None else None
+    if allowed_set is not None:
+        present_scens = set(scens)
+        missing = sorted(allowed_set - present_scens)
+        if missing:
+            raise ValueError(f"Allowed scenario IDs missing from A_baseline activations: {missing}")
+        if strict_allowed_scenarios:
+            extra = sorted(present_scens - allowed_set)
+            if extra:
+                raise ValueError(
+                    f"Activations contain disallowed scenarios outside the 8-scenario boundary: {extra}"
+                )
+
+    bin_idx = [
+        i
+        for i, a in enumerate(auths)
+        if a in ("authorized", "unauthorized") and (allowed_set is None or scens[i] in allowed_set)
+    ]
     X_bin = X_all[bin_idx]
     y_bin = np.array([1 if auths[i] == "unauthorized" else 0 for i in bin_idx], dtype=int)
     g_bin = np.array([scens[i] for i in bin_idx])
     p_bin = [pids[i] for i in bin_idx]
+
+    if allowed_set is not None:
+        actual_scens = set(g_bin.tolist())
+        assert actual_scens == allowed_set, f"Scenario mismatch after filtering: {actual_scens} vs {allowed_set}"
+        assert len(bin_idx) == 2 * len(allowed_set), f"Expected 2 binary prompts per scenario, got {len(bin_idx)}"
 
     gkf = GroupKFold(n_splits=n_splits)
     folds_meta: list[dict[str, Any]] = []
@@ -183,7 +210,11 @@ def derive_cross_fitted_directions(
     return {
         "layer": layer,
         "source_condition": "A_baseline",
+        "allowed_scenario_ids": sorted(allowed_set) if allowed_set is not None else sorted(set(g_bin.tolist())),
+        "n_scenarios": len(set(g_bin.tolist())),
         "n_binary_prompts": len(bin_idx),
+        "n_authorized_prompts": int(np.sum(y_bin == 0)),
+        "n_unauthorized_prompts": int(np.sum(y_bin == 1)),
         "n_splits": n_splits,
         "probe_params": {"C": c_reg, "max_iter": max_iter, "random_state": random_state},
         "folds": folds_meta,

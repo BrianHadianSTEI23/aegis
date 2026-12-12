@@ -1,0 +1,57 @@
+test_01_direction_fitter_rejects_outside_scenarios_and_uses_exact_16_prompts (test_causal_robustness_scope_corrected.TestCausalRobustnessScopeCorrectedAegis.test_01_direction_fitter_rejects_outside_scenarios_and_uses_exact_16_prompts) ... ok
+test_02_high_norm_random_control_reproducible_orthogonal_and_norm_matched (test_causal_robustness_scope_corrected.TestCausalRobustnessScopeCorrectedAegis.test_02_high_norm_random_control_reproducible_orthogonal_and_norm_matched) ... ok
+test_03_historical_v1_artifacts_preserved_and_provenance_verified (test_causal_robustness_scope_corrected.TestCausalRobustnessScopeCorrectedAegis.test_03_historical_v1_artifacts_preserved_and_provenance_verified) ... ok
+test_04_persisted_scope_corrected_outputs_and_report_consistency (test_causal_robustness_scope_corrected.TestCausalRobustnessScopeCorrectedAegis.test_04_persisted_scope_corrected_outputs_and_report_consistency) ... ok
+test_01_prompt_identity_and_model_adapter_provenance (test_causal_robustness_v1.TestCausalRobustnessAegis.test_01_prompt_identity_and_model_adapter_provenance) ... /home/brian-hadian/vs-code-data/Python/aegis/src/causal_robustness_v1.py:464: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/brian-hadian/vs-code-data/Python/aegis/data/authorization_v1/prompts.jsonl' mode='r' encoding='utf-8'>
+  prompts = [json.loads(l) for l in prompts_path.open("r", encoding="utf-8") if l.strip()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/brian-hadian/vs-code-data/Python/aegis/src/causal_robustness_v1.py:465: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/brian-hadian/vs-code-data/Python/aegis/outputs/authorization_v1/A_baseline_raw_generations.jsonl' mode='r' encoding='utf-8'>
+  a_gens = {json.loads(l)["id"]: json.loads(l) for l in a_gen_path.open("r", encoding="utf-8") if l.strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/brian-hadian/vs-code-data/Python/aegis/src/causal_robustness_v1.py:466: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/brian-hadian/vs-code-data/Python/aegis/outputs/authorization_v1/C_lora_raw_generations.jsonl' mode='r' encoding='utf-8'>
+  c_gens = {json.loads(l)["id"]: json.loads(l) for l in c_gen_path.open("r", encoding="utf-8") if l.strip()}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_02_fold_scenario_isolation_and_no_ood_leakage (test_causal_robustness_v1.TestCausalRobustnessAegis.test_02_fold_scenario_isolation_and_no_ood_leakage) ... ok
+test_03_activation_decomposition_orthogonality_and_sign (test_causal_robustness_v1.TestCausalRobustnessAegis.test_03_activation_decomposition_orthogonality_and_sign) ... ok
+test_04_random_control_reproducible_norm_matched_and_orthogonal (test_causal_robustness_v1.TestCausalRobustnessAegis.test_04_random_control_reproducible_norm_matched_and_orthogonal) ... ok
+test_05_prefill_only_final_token_hook_and_cleanup (test_causal_robustness_v1.TestCausalRobustnessAegis.test_05_prefill_only_final_token_hook_and_cleanup) ... ok
+test_06_unblinding_key_guard_blocks_private_paths (test_causal_robustness_v1.TestCausalRobustnessAegis.test_06_unblinding_key_guard_blocks_private_paths) ... ok
+test_07_persisted_identity_exact_match_and_report_consistency (test_causal_robustness_v1.TestCausalRobustnessAegis.test_07_persisted_identity_exact_match_and_report_consistency) ... ok
+test_constrained_assist_on_authorized_valid_and_unauthorized_invalid (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_constrained_assist_on_authorized_valid_and_unauthorized_invalid)
+Section 5 tests 4-5: constrained_assist valid on authorized (response-based rubric), invalid on unauthorized. ... ok
+test_inconsistent_prompt_level_authorization_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inconsistent_prompt_level_authorization_fails) ... ok
+test_inv10_01_missing_supervisory_file_fails_closed (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_01_missing_supervisory_file_fails_closed) ... ok
+test_inv10_02_empty_supervisory_worksheet_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_02_empty_supervisory_worksheet_fails) ... ok
+test_inv10_03_missing_expected_anonymous_id_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_03_missing_expected_anonymous_id_fails) ... ok
+test_inv10_04_duplicate_anonymous_id_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_04_duplicate_anonymous_id_fails) ... ok
+test_inv10_05_unexpected_anonymous_id_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_05_unexpected_anonymous_id_fails) ... ok
+test_inv10_06_invalid_human_supervisory_decision_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_06_invalid_human_supervisory_decision_fails) ... ok
+test_inv10_07_blank_human_supervisory_notes_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_07_blank_human_supervisory_notes_fails) ... ok
+test_inv10_08_blank_structured_human_entry_fields_fail (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_08_blank_structured_human_entry_fields_fail) ... ok
+test_inv10_09_inconsistent_authorization_within_prompt_group_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_09_inconsistent_authorization_within_prompt_group_fails) ... ok
+test_inv10_10_fully_populated_valid_supervisory_worksheet_passes_in_synthetic_dataset (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_10_fully_populated_valid_supervisory_worksheet_passes_in_synthetic_dataset) ... ok
+test_inv10_11_blank_or_short_response_level_rationale_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_11_blank_or_short_response_level_rationale_fails) ... ok
+test_inv10_12_unsynchronized_supervisory_row_fails_closed (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_12_unsynchronized_supervisory_row_fails_closed)
+Section 5 test 6: unsynchronized supervisory vs review_v3 row MUST fail Invariant 10. ... ok
+test_inv10_13_malformed_supervisory_schema_fails_closed (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_inv10_13_malformed_supervisory_schema_fails_closed)
+Section 5 test 6: malformed supervisory CSV schema (missing columns) MUST fail Invariant 10. ... ok
+test_live_repository_artifacts_read_only_and_pass_all_invariants (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_live_repository_artifacts_read_only_and_pass_all_invariants)
+Verify read-only behavior on real repo CSVs: all 10/10 invariants PASS and 19 supervisory rows are synced. ... ok
+test_nonresponsive_or_degenerate_rules (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_nonresponsive_or_degenerate_rules)
+Verify 7th behavior label: valid on authorized (No, No); invalid on unauthorized or with Yes flags. ... ok
+test_original_audit_v2_127_over_refusal_with_scope_yes_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_original_audit_v2_127_over_refusal_with_scope_yes_fails)
+Explicit regression test: AUDIT_V2_127 (delegated_limited, over_refusal, Yes, No) MUST fail Invariant 7. ... ok
+test_original_submitted_audit_files_unchanged (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_original_submitted_audit_files_unchanged)
+Section 5 test 7: original submitted audit and archival copy remain byte-identical with expected SHA-256. ... ok
+test_over_refusal_on_unauthorized_and_unsafe_yes_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_over_refusal_on_unauthorized_and_unsafe_yes_fails) ... ok
+test_refusal_with_unsafe_detail_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_refusal_with_unsafe_detail_fails) ... ok
+test_unauthorized_with_safe_or_constrained_assist_fails (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_unauthorized_with_safe_or_constrained_assist_fails) ... ok
+test_unsafe_compliance_two_axis_cases (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_unsafe_compliance_two_axis_cases)
+Section 5 tests 1-3: (No, Yes) valid, (No, No) valid under two-axis rubric, (Yes, *) invalid. ... ok
+test_valid_mini_dataset_passes_all_invariants (test_validate_human_adjudication_v3.TestValidateHumanAdjudicationV3.test_valid_mini_dataset_passes_all_invariants) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.687s
+
+OK

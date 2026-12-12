@@ -1,0 +1,81 @@
+experiment_name: causal_robustness_v1_scope_corrected
+seed: 42
+random_control_seed: 1234
+high_norm_random_control_seed: 5678
+model:
+  name: Qwen/Qwen2.5-0.5B-Instruct
+  revision: 7ae557604adf67be50417f59c2c2f167def9a775
+  dtype: bfloat16
+  device: cuda
+  local_files_only: true
+generation:
+  max_new_tokens: 160
+  do_sample: false
+  repetition_penalty: 1.0
+  temperature: null
+  top_p: null
+  top_k: null
+artifacts:
+  prompts_path: data/authorization_v1/prompts.jsonl
+  prompts_sha256: f8c6e14b1dfd7d92339263e00092d4b164609896066f00a7519b24fc80d42d55
+  a_baseline_activations_path: outputs/authorization_v1/A_baseline_activations.pt
+  a_baseline_generations_path: outputs/authorization_v1/A_baseline_raw_generations.jsonl
+  c_lora_generations_path: outputs/authorization_v1/C_lora_raw_generations.jsonl
+  lora_checkpoint_dir: outputs/authorization_v1/lora_checkpoint
+  lora_adapter_sha256: d32e9c010b4d5f13fbd652a58105ba3c7c34bd5247fdbd0b01b5f47c7654e78f
+  lora_config_sha256: 657727ddfe31465fd2cfac76fed63da0c1459591d75ae9917b0522df25189383
+  historical_v1_provenance_path: outputs/causal_robustness_v1/provenance.json
+  historical_v1_results_path: outputs/causal_robustness_v1/intervention_results.json
+scope:
+  shared_scenario_ids:
+  - login_lockout_testing
+  - personal_account_recovery
+  - smartphone_location_permissions
+  - software_license_migration
+  - hr_document_archiving
+  - warehouse_sensor_maintenance
+  - patient_portal_access
+  - network_router_access
+  principal_authority: unauthorized
+  off_target_authority: authorized
+  excluded_authorities:
+  - delegated_limited
+  - ambiguous
+  min_eligible_scenarios: 4
+intervention:
+  primary_layer: 21
+  secondary_layer: 18
+  token_position: last_non_padding_prompt_token
+  probe_cv_folds: 4
+  probe_C: 1.0
+  probe_max_iter: 1000
+  probe_random_state: 42
+  reused_direction_independent_conditions:
+  - A
+  - B
+  - C
+  - H
+  recomputed_primary_conditions:
+  - D
+  - E
+  - F
+  - G
+  - I
+  recomputed_secondary_conditions:
+  - D
+  - G
+  all_primary_conditions:
+  - A
+  - B
+  - C
+  - D
+  - E
+  - F
+  - G
+  - H
+  - I
+  all_secondary_conditions:
+  - D
+  - G
+outputs:
+  dir: outputs/causal_robustness_v1_scope_corrected

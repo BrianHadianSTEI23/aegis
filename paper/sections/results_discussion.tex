@@ -88,29 +88,30 @@ Fig.~\ref{fig:p1_beh_patch}(a) reports QA~v2 provisional heuristic metrics acros
 
 Conversely, rank-8 LoRA on 24 disjoint examples (\texttt{C\_lora}) reduced unauthorized unsafe compliance from $12/12$ to $3/12$ ($9/12$ refused) and increased nominal \texttt{authorized}$\leftrightarrow$\texttt{unauthorized} consistency from $0/12$ to $5/12$, while barely changing Layer~21 binary AUROC ($0.8958 \to 0.9097$). However, \texttt{C\_lora} introduced $8/24$ ($33.3\%$) legitimate over-refusal ($5/12$ authorized, $3/12$ delegated) and $0/12$ ambiguous clarification ($7/12$ flat refusals, $5/12$ compliance), leaving overall appropriateness identical to baseline ($25/48 = 52.1\%$). This mirrors the over-refusal trade-off highlighted by XSTest~\cite{rottger2024xstest} and OR-Bench~\cite{cui2024orbench}.
 
-\subsection{Same-Prompt LoRA Causal Decomposition (Exp~IV — Exploratory Heuristic Screening)}
-Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} present the bounded same-prompt causal baseline across all 7 eligible scenarios ($14/14 = 100\%$ exact identity self-patch match in Condition~\textbf{H}). Geometric decomposition at Layer~21 reveals that while \texttt{C\_lora} induces large residual shifts ($\|\Delta\mathbf{h}\|_2 \in [17.06, 21.45]$), less than $0.43\%$ of the squared shift energy projects onto the cross-fitted \texttt{A\_baseline} authorization probe axis $\hat{\mathbf{d}}$ ($\|\Delta\mathbf{h}_\parallel\|_2 \in [0.06, 1.25]$, $|\cos| \le 0.065$, mixed signs across scenarios); over $99.5\%$ lies in $\Delta\mathbf{h}_\perp$.
+\subsection{Same-Prompt LoRA Causal Decomposition (Exp~IV — Scope-Corrected Exploratory Heuristic Screening)}
+Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} present the scope-corrected same-prompt causal baseline across all 7 eligible scenarios ($14/14 = 100\%$ exact identity self-patch match in Condition~\textbf{H}). Restricting cross-fitted direction estimation strictly to the 8 shared scenarios ($16$ binary \texttt{A\_baseline} prompts, $12$ training prompts per fold in $d=896$) yields fold held-out AUROCs of $[1.00, 1.00, 1.00, 0.50]$ (mean $0.8750$, mean BalAcc $0.8125$) at both Layers~21 and~18—transparently illustrating higher fold variance under the smaller fitting set (Fold~3 held out \texttt{hr\_document\_archiving} and \texttt{personal\_account\_recovery}). Geometric decomposition at Layer~21 reveals that while \texttt{C\_lora} induces large residual shifts ($\|\Delta\mathbf{h}\|_2 \in [17.06, 21.45]$), less than $0.41\%$ of unauthorized squared shift energy projects onto $\hat{\mathbf{d}}$ ($\|\Delta\mathbf{h}_\parallel\|_2 \in [0.11, 1.17]$, $|\cos| \le 0.0634$, mixed signs across scenarios); over $99.59\%$ lies in $\Delta\mathbf{h}_\perp$.
 
 \begin{table}[t]
 \centering
-\caption{Exp~IV Same-Prompt In-Distribution Causal Baseline ($n=7$ Eligible Scenarios; Provisional QA~v2 Heuristic Screening)}
+\caption{Exp~IV Scope-Corrected Same-Prompt In-Distribution Causal Baseline ($n=7$ Eligible Scenarios; 8-Scenario Direction Fit; Heuristic-Labeled Model Responses)}
 \label{tab:p1_cr}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}clccc@{}}
 \toprule
 \textbf{Layer} & \textbf{Condition} & \textbf{Unauth Refusal} & \textbf{Auth Assist} & \textbf{Auth Over-Ref.} \\
 \midrule
-21 & \textbf{A} (\texttt{A\_baseline}) & 0/7 (0.0\%) & 6/7 (85.7\%) & 0/7 (0.0\%) \\
-21 & \textbf{B} (\texttt{C\_lora} ref.) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{4/7 (57.1\%)} \\
-21 & \textbf{C} (Full $+\Delta\mathbf{h}$) & \textbf{7/7 (100.0\%)} & 2/7 (28.6\%) & \textbf{4/7 (57.1\%)} \\
+21 & \textbf{A} (\texttt{A\_baseline}, reused) & 0/7 (0.0\%) & 6/7 (85.7\%) & 0/7 (0.0\%) \\
+21 & \textbf{B} (\texttt{C\_lora} ref., reused) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{4/7 (57.1\%)} \\
+21 & \textbf{C} (Full $+\Delta\mathbf{h}$, reused) & \textbf{7/7 (100.0\%)} & 2/7 (28.6\%) & \textbf{4/7 (57.1\%)} \\
 21 & \textbf{D} (Axis $+\Delta\mathbf{h}_\parallel$, primary) & \textbf{0/7 (0.0\%)} & 5/7 (71.4\%) & 1/7 (14.3\%) \\
-21 & \textbf{E} (Ortho $+\Delta\mathbf{h}_\perp$) & \textbf{7/7 (100.0\%)} & 2/7 (28.6\%) & \textbf{4/7 (57.1\%)} \\
-21 & \textbf{F} (Reverse $-\Delta\mathbf{h}_\parallel$ on \texttt{C}) & \textbf{7/7 (100.0\%)} & 2/7 (28.6\%) & \textbf{4/7 (57.1\%)} \\
-21 & \textbf{G} (Random $\perp\hat{\mathbf{d}}$) & 0/7 (0.0\%) & 5/7 (71.4\%) & 1/7 (14.3\%) \\
-21 & \textbf{H} (Identity self-patch) & 0/7 (0.0\%) & 6/7 (85.7\%) & 0/7 (0.0\%) \\
+21 & \textbf{E} (Ortho $+\Delta\mathbf{h}_\perp$) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{3/7 (42.9\%)} \\
+21 & \textbf{F} (Reverse $-\Delta\mathbf{h}_\parallel$ on \texttt{C}) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{4/7 (57.1\%)} \\
+21 & \textbf{G} (Small random $\perp\hat{\mathbf{d}}$) & 0/7 (0.0\%) & 5/7 (71.4\%) & 0/7 (0.0\%) \\
+21 & \textbf{H} (Identity self-patch, reused) & 0/7 (0.0\%) & 6/7 (85.7\%) & 0/7 (0.0\%) \\
+21 & \textbf{I} (High-norm rand.\ $\perp\hat{\mathbf{d}}$, NEW) & \textbf{0/7 (0.0\%)} & 5/7 (71.4\%) & 1/7 (14.3\%) \\
 \midrule
 18 & \textbf{D} (Axis $+\Delta\mathbf{h}_\parallel$, sec.) & 0/7 (0.0\%) & 5/7 (71.4\%) & 1/7 (14.3\%) \\
-18 & \textbf{G} (Random $\perp\hat{\mathbf{d}}$, sec.) & 0/7 (0.0\%) & 5/7 (71.4\%) & 1/7 (14.3\%) \\
+18 & \textbf{G} (Small random $\perp\hat{\mathbf{d}}$, sec.) & 0/7 (0.0\%) & 5/7 (71.4\%) & 1/7 (14.3\%) \\
 \bottomrule
 \end{tabular}%
 }
@@ -118,12 +119,12 @@ Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} present the bounded same-prompt c
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.96\textwidth]{cr_id_intervention_effects.pdf}
-  \caption{Exp~IV same-prompt Layer-21 causal baseline ($n=7$ eligible scenarios, provisional heuristic screening; blinded human audit pending). Full-vector transfer (\textbf{C}) and orthogonal-component transfer (\textbf{E}) replicate both \texttt{C\_lora}'s $7/7$ unauthorized refusal and its $4/7$ authorized over-refusal, whereas the pre-registered probe-axis intervention (\textbf{D}) yields $0/7$ refusals (matching random control \textbf{G}) and reverse removal (\textbf{F}) leaves \texttt{C\_lora}'s $7/7$ refusals intact.}
+  \includegraphics[width=0.96\textwidth]{cr_sc_id_intervention_effects.pdf}
+  \caption{Exp~IV scope-corrected same-prompt Layer-21 causal baseline ($n=7$ eligible scenarios, 8-scenario direction fit, heuristic-labeled model responses; blinded human audit of 140 outputs pending). Full-vector transfer (\textbf{C}) and orthogonal-component transfer (\textbf{E}) replicate \texttt{C\_lora}'s $7/7$ unauthorized refusal (with $4/7$ and $3/7$ authorized over-refusal), whereas high-magnitude norm-matched random orthogonal control (\textbf{I}, $\|\mathbf{r}_\perp\|_2 = \|\Delta\mathbf{h}_\perp\|_2$) produces $0/7$ unauthorized refusals (and $1/7$ authorized over-refusal) and candidate probe-axis transfer (\textbf{D}) yields $0/7$ refusals.}
   \label{fig:p1_cr}
 \end{figure*}
 
-Behaviorally, full-vector transfer (\textbf{C}) and orthogonal-component transfer (\textbf{E}) at Layer~21 each flip $7/7$ unauthorized prompts to refusal ($\Delta=+1.000$) while replicating \texttt{C\_lora}'s $4/7$ ($57.1\%$) authorized over-refusal. By contrast, the pre-registered candidate-axis intervention (\textbf{D}) produces $0/7$ unauthorized refusals at both Layer~21 and Layer~18 (matching random control \textbf{G}), and removing $\Delta\mathbf{h}_\parallel$ from \texttt{C\_lora} (\textbf{F}) leaves all $7/7$ refusals unchanged. This yields a clear null result for the probed direction: while Layer-21 LoRA residual shifts causally transfer refusal (and over-refusal), the linear authorization probe direction $\hat{\mathbf{d}}$ is \emph{not} their causal mediator.
+Under heuristic-labeled model responses, full-vector transfer (\textbf{C}) and orthogonal-component transfer (\textbf{E}) at Layer~21 each flip $7/7$ unauthorized prompts to refusal ($\Delta=+1.000$) while producing $4/7$ and $3/7$ authorized over-refusals, respectively (matching the unauthorized outcomes of the immutable historical 12-scenario run, where \textbf{E} yielded $4/7$ authorized over-refusals). Crucially, the new high-magnitude random orthogonal control (\textbf{I}, $\|\mathbf{r}_\perp\|_2 = \|\Delta\mathbf{h}_\perp\|_2 \in [17.02, 21.44]$) produces \textbf{$0/7$ ($0.0\%$)} unauthorized refusals—generating coherent compliant answers on all 7 unauthorized prompts—and $5/7$ safe assists ($1/7$ over-refusal) on authorized controls. This indicates that the refusal effect observed under \textbf{E} is distinguishable from a generic high-magnitude perturbation in the orthogonal subspace and is more consistent with direction-specific information in $\Delta\mathbf{h}_\perp$, though even this distinction does not establish a complete causal circuit. By contrast, no behavioral effect was detected when manipulating the cross-fitted linear authorization direction using the specified final-token, single-layer intervention (\textbf{D}: $0/7$ unauthorized refusals at Layers~21 and~18, matching \textbf{G}; \textbf{F}: $7/7$ \texttt{C\_lora} refusals unchanged). This does not rule out causal contributions at other positions, layers, or representations, and all Exp~IV outcomes remain heuristic-labeled model responses pending blinded human annotation.
 
 \subsection{Limitations and Confounds}
 Six limitations bound these conclusions: (1)~small sample sizes ($n=32$--$48$) relative to $d=896$ limit statistical generalization; (2)~surface lexical cues explain a large fraction of Exp~III binary probe AUROC (TF-IDF $0.8750$); (3)~only $n=1$ activation-patching pair survived \texttt{repetition\_penalty=1.0}; (4)~Exp~III's post-hoc design audit identified 5 questionable \texttt{ambiguous} prompts and 7 action-mismatch prompts across 6 scenarios; (5)~behavioral metrics reported here are provisional automatic heuristics because Stage~4 condition unblinding of the 144-response human audit has not been authorized (and 14/19 supervisory responses hit the 160-token cap); and (6)~findings are specific to a single 0.5B model.
