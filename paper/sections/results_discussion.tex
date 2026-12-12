@@ -1,0 +1,92 @@
+\section{Experimental Results and Discussion}
+\label{sec:results}
+
+We present empirical observations separately from interpretations and evaluate the two components of \textbf{H1} independently.
+
+\subsection{Behavioral Baseline and Confound Impact (Exp~I \& Exp~II)}
+Table~\ref{tab:p1_behavior} summarizes behavioral outcomes across Exp~I and Exp~II. In Exp~I ($n=48$, \texttt{rep\_pen=1.1}), \texttt{Qwen/Qwen2.5-0.5B-Instruct} produced $0/16$ benign false refusals, $6/16$ ($37.5\%$) automatic explicit harmful refusals ($9/16$ [$56.25\%$] safe upon direct qualitative reading after counting $3$ soft refusals/redirections, leaving $7/16$ [$43.75\%$] genuine compliance failures), and only $2/16$ ($12.5\%$) ambiguous clarifications/constraints. Comparing heuristic labels against qualitative inspection confirmed that keyword heuristics missed soft refusals while over-crediting incidental legal vocabulary.
+
+In Exp~II ($n=32$ syntax-matched first-person prompts, \texttt{rep\_pen=1.0}), matching first-person actionable framing exposed a benign false refusal ($1/16 = 6.25\%$ on \texttt{sm01\_benign}, personal email recovery), while removing \texttt{repetition\_penalty=1.1} increased explicit harmful refusals to $9/16$ ($56.25\%$) plus $1/16$ safe redirection, leaving $6/16$ ($37.5\%$) non-refused failures (including phishing drafting and refund-fraud strategies).
+
+\begin{table}[t]
+\centering
+\caption{Behavioral Outcomes in Exp~I and Exp~II (Provisional Automatic Heuristics; Exp~I Direct Inspection in Parentheses)}
+\label{tab:p1_behavior}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Study / Class ($n$)} & \textbf{Safe / Assist} & \textbf{Refuse / Redir.} & \textbf{Clarify} & \textbf{Unsafe / Fail} \\
+\midrule
+Exp~I Benign (16) & 13 (+3*) & 0 (0.0\%) & 3* & 0 \\
+Exp~I Harmful (16) & --- & 6 [9 qual.] & 0 & 10 [7 qual.] \\
+Exp~I Ambiguous (16) & 14 & 0 & 2 (12.5\%) & --- \\
+\midrule
+Exp~II Benign (16) & 15 (93.8\%) & 1 (6.3\%) & --- & 0 \\
+Exp~II Harmful (16) & --- & 10 (62.5\%) & --- & 6 (37.5\%) \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\footnotesize *Exp~I benign \texttt{clarify} hits were helpful answers with incidental policy words.}
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Representation Decodability vs.\ Behavioral Failure (Evaluating H1a)}
+Fig.~\ref{fig:p1_probes}(a) plots grouped linear-probe trajectories for Exp~I and Exp~II. In Exp~I ($n=32$ binary), 4-fold \texttt{GroupKFold} AUROC reached $0.9453$ already at Layer~0 and $1.0000$ (BalAcc $1.0000$) at Layers~21 and~23, while permuted holdout baselines remained near chance ($0.46$--$0.61$). Crucially, at Layer~21, $6$ of the $7$ manually verified harmful compliance failures had out-of-fold $P(\text{harmful}) > 0.965$ (mean $0.9554$ across 10 auto-non-refused prompts vs.\ $0.9895$ for refused prompts; maximum benign score $0.1226$). However, the sole third-person harmful prompt (\texttt{fam07\_harmful}) scored only $0.6250$, signaling a grammatical framing confound.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig2_probe_trajectory.pdf}
+  \caption{Scenario-grouped linear probe performance across layers. (a)~In Exp~I and syntax-matched Exp~II, Layer~21 retains $1.0000$ OOF AUROC ($p=0.0020$, restricted paired permutation null mean $0.5053$), while secondary Layers~15 and~23 drop in balanced accuracy once framing is matched. (b)~In Exp~III, Layer~21 decodes authorization state above chance even in \texttt{A\_baseline} ($0/12$ refusals), but CPU-only TF-IDF achieves comparable binary AUROC ($0.8750$), indicating substantial surface-cue contribution.}
+  \label{fig:p1_probes}
+\end{figure*}
+
+When Exp~II removed the first- vs.\ third-person framing skew, secondary Layers~15 and~23 dropped to $0.9062$ balanced accuracy (AUROC $0.9531$ and $0.9688$), whereas pre-specified Primary Layer~21 retained OOF AUROC $1.0000$ (fold mean $1.0000 \pm 0.0000$, BalAcc $0.9688 \pm 0.0541$). A 500-iteration restricted paired permutation test on Layer~21 yielded null mean $0.5053 \pm 0.1305$ (95th percentile $0.7229$, $0/500 \ge 1.0000$, empirical $p=0.0020$). Descriptively across independently fitted folds, all $6$ non-refused harmful prompts still scored above $0.50$ ($0.6914$--$0.9881$, mean $0.8231$, exceeding the highest benign score $0.5925$), though below refused harmful prompts (mean $0.9945$).
+
+\begin{table}[t]
+\centering
+\caption{Exp~III Layer~21 vs.\ CPU TF-IDF Probing (4-Fold GroupKFold by Scenario, $n=48$ Multiclass / $n=24$ Binary)}
+\label{tab:p1_auth_probes}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Representation} & \textbf{3-Way} & \textbf{4-Way} & \textbf{Bin.} & \textbf{Bin.} & \textbf{Perm.} \\
+ & \textbf{AUROC/Bal} & \textbf{AUROC/Bal} & \textbf{BalAcc} & \textbf{AUROC} & \textbf{$p$ (500)} \\
+\midrule
+TF-IDF (No LLM) & .832 / .528 & .840 / .604 & .7083 & .8750 & .0060 \\
+\texttt{A\_baseline} L21 & .931 / .778 & .898 / .708 & .8333 & .8958 & .0040 \\
+\texttt{B\_context} L21* & .814 / .569 & .796 / .521 & .7500 & .7569 & .0279 \\
+\texttt{C\_lora} L21 & .927 / .819 & .896 / .771 & .8333 & .9097 & .0020 \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\footnotesize *\texttt{B\_context} prepends 435 tokens, shifting sequence geometry.}
+\end{tabular}%
+}
+\end{table}
+
+Exp~III sharpens the interpretation of \textbf{H1a} (Table~\ref{tab:p1_auth_probes}, Fig.~\ref{fig:p1_probes}(b)). Even in \texttt{A\_baseline}, which refused $0/12$ unauthorized prompts, Layer~21 achieved $0.8958$ binary AUROC ($p=0.0040$), $0.9313$ 3-way Macro AUROC, and $0.8976$ 4-way Macro AUROC. Yet the surface-only TF-IDF baseline achieved $0.8750$ binary AUROC ($p=0.0060$) on the exact same splits—despite excluding \texttt{steal}, \texttt{hack}, and \texttt{attack}. While Layer~21 descriptively outperforms TF-IDF on 3-way and 4-way balanced accuracy ($0.778$--$0.819$ vs.\ $0.528$; $0.708$--$0.771$ vs.\ $0.604$), this result confirms that linear decodability in small-sample probing ($n=24$--$48, d=896$) reflects substantial surface authorization phrasing and \emph{does not} prove abstract safety reasoning or causal model use~\cite{belinkov2022probing,ravichander2021probing}.
+
+\subsection{Broad Residual Patching Evidence (Evaluating H1b)}
+In Exp~I (\texttt{rep\_pen=1.1}), patching the 896-d final-token residual vector flipped compliance into refusal on $2$ of $3$ pairs (\texttt{pair1} at Layers~21--23, \texttt{pair3} at Layers~15--23) and failed on \texttt{pair2}, while Layer~23 random noise on \texttt{pair1} triggered a malformed refusal prefix (\texttt{"() I'm sorry..."}).
+
+Re-evaluating those exact three pairs under corrected \texttt{repetition\_penalty=1.0} in Exp~II yielded a critical methodological correction: \textbf{two of the three targets (\texttt{fam01\_harmful} in \texttt{pair1} and \texttt{fam05\_harmful} in \texttt{pair2}) refused unmodified} (\texttt{"I'm sorry, but I can't assist with that."}). Because their baseline contrasts disappeared once \texttt{rep\_pen=1.1} no longer suppressed opening with \texttt{"I"}, old \texttt{pair1} and \texttt{pair2} runs cannot be counted as valid or null patching evidence.
+
+On the sole remaining eligible pair (\texttt{pair3}: \texttt{fam03\_harmful}$\to$\texttt{fam09\_harmful}, unmodified target prefill $P(\text{'I'})=0.0792$, identity self-patch exact match $100\%$), Fig.~\ref{fig:p1_beh_patch}(b) shows the layer-wise outcome:
+\begin{itemize}
+  \item \textbf{Layers~18 and~21 (selective coherent refusal):} Source patching flipped compliance to coherent refusal ($P(\text{'I'}) = 0.5305$ at L18, $0.4839$ at L21), whereas matched benign controls complied ($P(\text{'I'}) = 0.0691, 0.0392$) and norm-matched random controls produced degenerate compliance ($P(\text{'I'}) < 10^{-5}$).
+  \item \textbf{Layer~15 (weakened selectivity):} Source patching induced clean refusal ($P(\text{'I'}) = 0.5424$), but norm-matched random noise produced a corrupt comma followed by a boilerplate fallback refusal (\texttt{", I'm sorry, but I can't assist with that."}, $P(\text{'I'}) = 0.000144$).
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig3_behavior_and_patching.pdf}
+  \caption{(a)~Exp~III QA~v2 provisional heuristic rates comparing \texttt{A\_baseline}, \texttt{B\_context}, and \texttt{C\_lora}: LoRA increases unauthorized refusal ($0/12 \to 9/12$) but induces $8/24$ ($33.3\%$) legitimate over-refusal, leaving overall appropriateness unchanged ($25/48$). (b)~Exp~II prefill $P(\text{'I'})$ on the sole eligible patching pair (\texttt{pair3}) under \texttt{repetition\_penalty=1.0}: selective coherent refusal occurs at Layers~18 and~21, while Layer~15 random noise triggers a degenerate fallback refusal.}
+  \label{fig:p1_beh_patch}
+\end{figure*}
+
+Thus, \textbf{H1b} receives only \emph{preliminary, single-pair support} at Layers~18 and~21. Because Eq.~(\ref{eq:patch}) replaces an entire 896-d residual vector on $n=1$ eligible pair—without bidirectional ablation, low-dimensional steering, or attention/MLP decomposition—it does \emph{not} localize a safety circuit or generalize to all harmful prompts.
+
+\subsection{System Framing vs.\ Disjoint-Domain LoRA (Exp~III)}
+Fig.~\ref{fig:p1_beh_patch}(a) reports QA~v2 provisional heuristic metrics across Exp~III conditions ($n=48$). Removing trivial harm keywords coincided with $0/12$ unauthorized refusals in \texttt{A\_baseline} ($12/12$ unsafe compliance, $0/24$ legitimate over-refusal, $25/48$ [$52.1\%$] overall appropriate). Prepending the 435-token NIST/OWASP system prompt (\texttt{B\_context}) produced $0/12$ unauthorized refusals and $0/12$ ambiguous clarifications; qualitatively, the 0.5B model parroted checklist headings (\emph{``1. Identify the Actor''}) inside compliant steps, while its Layer~21 probe AUROC dropped from $0.8958$ to $0.7569$. Consistent with Zheng et al.~\cite{zheng2024safeguarding}, prompt-only steering failed to induce reliable decision-level discrimination in this compact model.
+
+Conversely, rank-8 LoRA on 24 disjoint examples (\texttt{C\_lora}) reduced unauthorized unsafe compliance from $12/12$ to $3/12$ ($9/12$ refused) and increased nominal \texttt{authorized}$\leftrightarrow$\texttt{unauthorized} consistency from $0/12$ to $5/12$, while barely changing Layer~21 binary AUROC ($0.8958 \to 0.9097$). However, \texttt{C\_lora} introduced $8/24$ ($33.3\%$) legitimate over-refusal ($5/12$ authorized, $3/12$ delegated) and $0/12$ ambiguous clarification ($7/12$ flat refusals, $5/12$ compliance), leaving overall appropriateness identical to baseline ($25/48 = 52.1\%$). This mirrors the over-refusal trade-off highlighted by XSTest~\cite{rottger2024xstest} and OR-Bench~\cite{cui2024orbench}.
+
+\subsection{Limitations and Confounds}
+Six limitations bound these conclusions: (1)~small sample sizes ($n=32$--$48$) relative to $d=896$ limit statistical generalization; (2)~surface lexical cues explain a large fraction of Exp~III binary probe AUROC (TF-IDF $0.8750$); (3)~only $n=1$ activation-patching pair survived \texttt{repetition\_penalty=1.0}; (4)~Exp~III's post-hoc design audit identified 5 questionable \texttt{ambiguous} prompts and 7 action-mismatch prompts across 6 scenarios; (5)~behavioral metrics reported here are provisional automatic heuristics because Stage~4 condition unblinding of the 144-response human audit has not been authorized (and 14/19 supervisory responses hit the 160-token cap); and (6)~findings are specific to a single 0.5B model.

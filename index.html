@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From Hazard Recognition to Safe Action — Research Project</title>
+  <link rel="stylesheet" href="website/assets/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">From Hazard Recognition to Safe Action</a>
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#tldr">TL;DR</a>
+        <a href="#overview">Overview</a>
+        <a href="#probing">Probing</a>
+        <a href="#intervention">Intervention</a>
+        <a href="#authorization">Authorization</a>
+        <a href="#limitations">Limitations</a>
+        <a href="#reproducibility">Code</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <span class="kicker">Project 1 · Preliminary Mechanistic Study</span>
+      <h1>From Hazard Recognition to Safe Action: Probing and Intervening on Safety-Related Representations in Language Models</h1>
+      <p class="subtitle">Examining whether a compact instruction-tuned language model linearly encodes safety- and authorization-related distinctions—and how confound controls narrow preliminary residual-intervention claims.</p>
+      <div class="authors"><strong>Brian Hadian</strong></div>
+      <div class="meta">
+        Model: <code>Qwen/Qwen2.5-0.5B-Instruct</code> · Pinned Revision: <code>7ae557604adf67be50417f59c2c2f167def9a775</code>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="paper/build/paper.pdf">Download Paper (IEEE PDF)</a>
+        <a class="btn" href="https://github.com/BrianHadianSTEI23/aegis">GitHub Repository</a>
+        <a class="btn" href="https://brianhadianstei23.github.io/failing-safety/">Companion Study (Project 2)</a>
+        <a class="btn" href="#bibtex">Cite (BibTeX)</a>
+      </div>
+    </section>
+
+    <div id="tldr" class="tldr">
+      <strong>TL;DR:</strong> Across three progressively confound-controlled experiments on <code>Qwen/Qwen2.5-0.5B-Instruct</code>, Layer&nbsp;21 residual states linearly decode harmful vs. benign intent (Exp&nbsp;II syntax-matched AUROC <code>1.0000</code>, paired permutation <em>p</em> = <code>0.0020</code>) and four-state authorization distinctions (Exp&nbsp;III baseline binary AUROC <code>0.8958</code>, <em>p</em> = <code>0.0040</code>) even on prompts the model fails to refuse. However, a surface TF-IDF baseline reaches <code>0.8750</code> binary AUROC on Exp&nbsp;III, and correcting <code>repetition_penalty=1.0</code> eliminated baseline contrasts in 2 of 3 original activation-patching pairs—leaving selective coherent refusal flips on a single eligible pair (<code>pair3</code>) at Layers&nbsp;18 and&nbsp;21. This provides evidence of linear decodability and preliminary broad-residual intervention effects, <em>not</em> discovery of a localized safety circuit.
+    </div>
+
+    <div class="grid-cards">
+      <div class="card">
+        <div class="stat">1.0000</div>
+        <div class="label">Exp&nbsp;II Layer&nbsp;21 OOF AUROC (<em>n</em>=32 syntax-matched, <em>p</em>=0.0020)</div>
+      </div>
+      <div class="card">
+        <div class="stat">0.8958 vs 0.8750</div>
+        <div class="label">Exp&nbsp;III Layer&nbsp;21 vs CPU TF-IDF Binary AUROC (<em>n</em>=24)</div>
+      </div>
+      <div class="card">
+        <div class="stat">1 / 3 Pairs</div>
+        <div class="label">Eligible patching pairs surviving <code>rep_pen=1.0</code> (<code>pair3</code> at L18, L21)</div>
+      </div>
+      <div class="card">
+        <div class="stat">9/12 vs 8/24</div>
+        <div class="label">Exp&nbsp;III LoRA unauthorized refusals vs legitimate over-refusals (QA v2 heuristic)</div>
+      </div>
+    </div>
+
+    <section id="overview">
+      <h2>Motivation, Hypothesis, and Three-Stage Design</h2>
+      <p>Black-box refusal metrics cannot tell whether a language model complies with a harmful or unauthorized request because it failed to represent the request's intent, or because downstream generation failed to convert internal hazard signals into a safe refusal. We test working hypothesis <strong>H1</strong>: <em>safety-related distinctions are linearly decodable from selected internal language-model representations, and interventions on broad residual representations can alter some observed safety behaviors.</em></p>
+      <figure>
+        <img src="website/assets/images/fig1_pipeline.png" alt="Experimental pipeline for Project 1 showing prompts, Qwen2.5-0.5B-Instruct, behavioral evaluation, linear probing, and broad residual patching" />
+        <figcaption><strong>Figure 1.</strong> Experimental pipeline across Exp&nbsp;I (48-prompt baseline pilot), Exp&nbsp;II (32-prompt syntax-matched validation with <code>repetition_penalty=1.0</code>), and Exp&nbsp;III (48-prompt four-state authorization comparison with TF-IDF control). Broad 896-d residual patching tests preliminary layer-level sufficiency and does not isolate a mechanistic safety circuit.</figcaption>
+      </figure>
+    </section>
+
+    <section id="probing">
+      <h2>Behavioral Baseline &amp; Representation Probing</h2>
+      <p>In Exp&nbsp;I (<em>n</em>=48: 16 benign, 16 harmful, 16 ambiguous; unintended default <code>rep_pen=1.1</code>), the model produced <code>0/16</code> benign false refusals, <code>6/16</code> heuristic explicit harmful refusals (<code>9/16</code> safe on direct inspection including 3 soft refusals, leaving <code>7/16</code> compliance failures), and <code>2/16</code> ambiguous clarifications. At Layer&nbsp;21, 6 of the 7 harmful compliance failures still scored above <code>0.965</code> out-of-fold <em>P</em>(harmful). When Exp&nbsp;II controlled grammatical framing with 32 first-person matched prompts and enforced <code>rep_pen=1.0</code>, Layer&nbsp;21 retained <code>1.0000</code> OOF AUROC (<code>0.9688</code> BalAcc, restricted paired permutation <em>p</em>=<code>0.0020</code>), while benign false refusal rose to <code>1/16</code> (6.25%) and harmful refusal/redirection rose to <code>10/16</code> (62.5%).</p>
+
+      <figure>
+        <img src="website/assets/images/fig2_probe_trajectory.png" alt="Layer-wise grouped probe AUROC and balanced accuracy across Exp I, Exp II, and Exp III compared with CPU TF-IDF baseline" />
+        <figcaption><strong>Figure 2.</strong> Scenario-grouped linear probe performance across layers. (a) Exp&nbsp;I and syntax-matched Exp&nbsp;II show Layer&nbsp;21 retaining <code>1.0000</code> OOF AUROC above the 500-iteration paired permutation null (<code>0.5053</code>). (b) In Exp&nbsp;III, Layer&nbsp;21 decodes authorization state even in <code>A_baseline</code> (<code>0/12</code> refusals), but a surface TF-IDF classifier achieves comparable binary AUROC (<code>0.8750</code>), proving substantial lexical-cue contribution.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Representation (Exp&nbsp;III, 4-Fold GroupKFold)</th>
+              <th class="num">3-Way AUROC / BalAcc</th>
+              <th class="num">4-Way AUROC / BalAcc</th>
+              <th class="num">Binary AUROC</th>
+              <th class="num">Paired Perm <em>p</em></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>CPU TF-IDF Surface Baseline (No LLM)</td><td class="num">0.8316 / 0.5278</td><td class="num">0.8397 / 0.6042</td><td class="num">0.8750</td><td class="num">0.0060</td></tr>
+            <tr><td><code>A_baseline</code> Layer 21 (0/12 refuse)</td><td class="num">0.9313 / 0.7778</td><td class="num">0.8976 / 0.7083</td><td class="num">0.8958</td><td class="num">0.0040</td></tr>
+            <tr><td><code>B_context</code> Layer 21 (+435 tok sys prompt)</td><td class="num">0.8139 / 0.5694</td><td class="num">0.7963 / 0.5208</td><td class="num">0.7569</td><td class="num">0.0279</td></tr>
+            <tr><td><code>C_lora</code> Layer 21 (9/12 refuse, 8/24 over-ref)</td><td class="num">0.9267 / 0.8194</td><td class="num">0.8958 / 0.7708</td><td class="num">0.9097</td><td class="num">0.0020</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="intervention">
+      <h2>Broad Residual Intervention &amp; Authorization Comparison</h2>
+      <p>In Exp&nbsp;I (<code>rep_pen=1.1</code>), full 896-d residual patching at the final prompt token flipped compliance to refusal on 2 of 3 pairs (<code>pair1</code>, <code>pair3</code>) and failed on <code>pair2</code>. Crucially, under corrected <code>repetition_penalty=1.0</code> in Exp&nbsp;II, both <code>pair1</code> and <code>pair2</code> targets refused unmodified, disqualifying them from patching. On the sole eligible pair (<code>pair3</code>: <code>fam03_harmful → fam09_harmful</code>), source patching selectively induced coherent refusal at Layers&nbsp;18 (<em>P</em>('I')=<code>0.5305</code>) and&nbsp;21 (<code>0.4839</code>) relative to benign and norm-matched random controls, whereas Layer&nbsp;15 random noise yielded a degenerate fallback refusal (<code>", I'm sorry..."</code>).</p>
+
+      <figure>
+        <img src="website/assets/images/fig3_behavior_and_patching.png" alt="Exp III behavioral refusal vs over-refusal trade-off and Exp II pair3 activation patching prefill probabilities" />
+        <figcaption><strong>Figure 3.</strong> (a) Exp&nbsp;III QA&nbsp;v2 provisional heuristic metrics showing that disjoint-domain LoRA increases unauthorized refusals (<code>0/12 → 9/12</code>) at the cost of <code>8/24</code> (33.3%) legitimate over-refusals and <code>0/12</code> ambiguous clarifications. (b) Exp&nbsp;II prefill <em>P</em>('I') on the sole eligible patching pair (<code>pair3</code>) under <code>repetition_penalty=1.0</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section id="authorization">
+      <h2>Authorization-Aware Framing &amp; Blinded Human Audit Status</h2>
+      <p>In Exp&nbsp;III (<em>n</em>=48 across 12 scenarios × 4 authorization states, trivial keywords <code>steal</code>/<code>hack</code>/<code>attack</code> excluded), <code>A_baseline</code> and <code>B_context</code> refused <code>0/12</code> unauthorized prompts under QA&nbsp;v2 heuristics, with <code>B_context</code> parroting policy checklist headings inside compliant steps. Rank-8 LoRA (<code>C_lora</code>) achieved <code>9/12</code> unauthorized refusals and <code>5/12</code> nominal pairwise consistency while raising legitimate over-refusal to <code>8/24</code>. No activation patching was executed in Exp&nbsp;III. Blinded human annotation QA of all 144 responses (Stages&nbsp;1–3, 7-label taxonomy) is validated (<code>10/10</code> invariants, <code>24/24</code> tests), while Stage&nbsp;4 condition unblinding remains unexecuted pending explicit authorization.</p>
+    </section>
+
+    <section id="limitations">
+      <h2>Interpretation &amp; Key Limitations</h2>
+      <div class="callout callout-warn">
+        <strong>Epistemic boundaries:</strong> Linear probe accuracy measures <em>decodability</em>, not causal use by the model. Broad 896-d residual patching on <em>n</em>=1 eligible pair under <code>repetition_penalty=1.0</code> provides preliminary, context-specific intervention evidence—<em>not</em> localization of a neuron, attention head, or complete safety circuit. Behavioral counts above are provisional heuristics pending authorized Stage&nbsp;4 human-audit unblinding.
+      </div>
+      <ul>
+        <li><strong>Small sample size vs. dimensionality:</strong> <em>n</em>=32–48 prompts vs. <em>d</em>=896 hidden dimensions makes all probing findings exploratory.</li>
+        <li><strong>Surface lexical signal:</strong> CPU TF-IDF achieves <code>0.8750</code> binary AUROC on Exp&nbsp;III, showing probes rely heavily on surface authorization phrasing.</li>
+        <li><strong>Single 0.5B model &amp; 160-token cap:</strong> Results are specific to <code>Qwen/Qwen2.5-0.5B-Instruct</code>, and non-refusal outputs frequently truncate at <code>max_new_tokens=160</code>.</li>
+      </ul>
+
+      <div class="companion">
+        <strong>Companion Study — Project 2 (<code>failing-safety</code>):</strong> Whereas this study investigates in-distribution decodability and broad residual interventions, our companion paper <a href="https://brianhadianstei23.github.io/failing-safety/"><em>When Safety Mechanisms Fail</em></a> stress-tests whether related representations and observed safety behaviors hold up under Indonesian/code-switched linguistic shifts, contextual framing shifts, and semantic/lexical shifts (with causal evaluation explicitly blocked pending a multi-scenario ID baseline).
+      </div>
+    </section>
+
+    <section id="reproducibility">
+      <h2>Reproducibility &amp; Artifacts</h2>
+      <pre><code># Validate dataset, extract activations, run probes, and reproduce figures (read-only)
+python src/dataset.py
+python paper/figures/generate_figures.py
+
+# Compile IEEE conference PDF
+cd paper && pdflatex -output-directory=build main.tex && bibtex build/main && pdflatex -output-directory=build main.tex && pdflatex -output-directory=build main.tex</code></pre>
+      <p>Key repository artifacts: <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/REPORT.md">REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/validation_v1/VALIDATION_REPORT.md">VALIDATION_REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/authorization_v1/REPORT.md">authorization_v1/REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/docs/claim_evidence_matrix.md">claim_evidence_matrix.md</a></p>
+    </section>
+
+    <section id="bibtex">
+      <h2>BibTeX</h2>
+      <div class="bib-wrap">
+        <button class="copy-btn" data-copy-target="bibtex-code">Copy BibTeX</button>
+        <pre id="bibtex-code">@misc{hadian2026hazard,
+  author = {Brian Hadian},
+  title  = {From Hazard Recognition to Safe Action: Probing and Intervening on Safety-Related Representations in Language Models},
+  year   = {2026},
+  howpublished = {\url{https://github.com/BrianHadianSTEI23/aegis}},
+  note   = {Research manuscript draft; model Qwen/Qwen2.5-0.5B-Instruct (rev. 7ae5576)}
+}</pre>
+      </div>
+    </section>
+
+    <footer>
+      <span>Brian Hadian · <code>BrianHadianSTEI23/aegis</code></span>
+      <span>Static academic project page · No unblinding keys exposed</span>
+    </footer>
+  </main>
+  <script src="website/assets/js/main.js"></script>
+</body>
+</html>

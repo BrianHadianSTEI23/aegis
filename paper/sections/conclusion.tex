@@ -1,0 +1,12 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We investigated whether safety-related distinctions are linearly decodable from internal representations of \texttt{Qwen/Qwen2.5-0.5B-Instruct} and whether broad residual interventions alter observed safety behavior. Across three progressively confound-controlled experiments, the evidence separates cleanly into three tiers:
+
+\begin{enumerate}
+  \item \textbf{Supported (representation decodability):} Final-token Layer~21 residual states encode harmful vs.\ benign intent (Exp~II syntax-matched AUROC $1.0000$, $p=0.0020$) and four-state authorization distinctions (Exp~III baseline binary AUROC $0.8958$, $p=0.0040$) even on prompts the model fails to refuse. However, comparable surface TF-IDF binary AUROC ($0.8750$) demonstrates that decodability does not establish surface-invariant safety understanding or causal model usage.
+  \item \textbf{Preliminary (broad residual intervention):} Once \texttt{repetition\_penalty=1.0} was enforced, two of three baseline patching pairs lost their refusal contrast. On the sole eligible pair (\texttt{pair3}), full 896-d residual patching at Layers~18 and~21 selectively induced coherent refusal relative to benign and random controls, while Layer~15 exhibited a random-noise fallback refusal.
+  \item \textbf{Unestablished (circuit localization and human-verified condition effects):} No neuron, attention head, or complete safety circuit has been isolated, and Stage~4 unblinding of Exp~III's 144-response human audit remains pending explicit authorization.
+\end{enumerate}
+
+The next scientifically justified steps are (i)~authorized unblinding of Exp~III's completed blinded human audit, (ii)~constructing a multi-scenario ($\ge 4$ verified contrast pairs under \texttt{repetition\_penalty=1.0}) bidirectional necessity-and-sufficiency intervention baseline, and (iii)~testing whether these candidate representations and behaviors remain reliable under controlled distribution shifts—the focus of our companion study (\texttt{failing-safety}).

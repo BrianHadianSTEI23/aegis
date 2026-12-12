@@ -1,0 +1,41 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{From Hazard Recognition to Safe Action: Probing and Intervening on Safety-Related Representations in Language Models}
+
+\author{\IEEEauthorblockN{Brian Hadian}
+\IEEEauthorblockA{Independent Research Project\\
+Repository: \href{https://github.com/BrianHadianSTEI23/aegis}{github.com/BrianHadianSTEI23/aegis}\\
+Email: bri.hadian@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+Safety-aligned language models frequently fail to refuse harmful or unauthorized requests even when they encode internal signals correlated with request intent. Treating models strictly as black boxes cannot distinguish whether such failures arise from an inability to represent harmful intent or from a breakdown between internal representation and behavioral regulation. We investigate this recognition-to-action gap in \texttt{Qwen/Qwen2.5-0.5B-Instruct} (pinned revision \texttt{7ae5576}) across three controlled, progressively confound-corrected studies: (i) a 48-prompt topic-matched baseline pilot spanning benign, harmful, and ambiguous requests, (ii) a 32-prompt syntax-matched validation correcting an unintended \texttt{repetition\_penalty=1.1} decoding default and first- vs.\ third-person framing skew, and (iii) a 48-prompt four-state authorization study comparing baseline inference, NIST/OWASP system-prompt framing, and disjoint-domain LoRA adaptation alongside a surface TF-IDF control. Across all three stages, linear probes on final-prompt-token Layer~21 residual states achieve high scenario-grouped decodability (out-of-fold AUROC $1.000$ on syntax-matched harmful vs.\ benign prompts, restricted paired permutation $p=0.0020$; AUROC $0.8958$ on baseline authorization counterfactuals, $p=0.0040$) even on prompts the model fails to refuse. However, a surface TF-IDF text classifier attains $0.8750$ binary AUROC ($p=0.0060$) on the authorization split, showing substantial lexical-cue contribution. Moreover, correcting \texttt{repetition\_penalty=1.0} eliminated baseline refusal contrasts in two of three original activation-patching pairs, leaving only one eligible pair where broad 896-dimensional residual patching at Layers~18 and~21 selectively flipped compliance into coherent refusal. Taken together, the evidence supports linear decodability and preliminary, context-specific intervention effects, but does not isolate a localized safety circuit or prove causal use of probed directions.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Language model safety, mechanistic interpretability, linear probing, activation patching, refusal behavior, over-refusal.
+\end{IEEEkeywords}
+
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/methodology}
+\input{sections/results_discussion}
+\input{sections/conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
