@@ -107,8 +107,15 @@ def validate_supervisory_gate(
     supervisory_load_error: Optional[str] = None,
     expected_population: Mapping[str, str] = EXPECTED_SUPERVISORY_POPULATION,
     multi_row_groups: Sequence[str] = MULTI_ROW_SUPERVISORY_GROUPS,
+    v3_by_id: Optional[Mapping[str, Dict[str, str]]] = None,
 ) -> InvariantResult:
-    """Fail-closed Invariant 10 validator for the supervisory-review worksheet."""
+    """Fail-closed Invariant 10 validator for the supervisory-review worksheet.
+
+    Checks: file presence/schema, exact 19-ID population & prompt groups, valid
+    decision in {confirmed, revised}, nonblank notes & response-level rationale
+    (>=20 non-whitespace chars), valid structured fields, within-group auth
+    consistency, and cross-file synchronization with human_annotation_review_v3.csv.
+    """
     violations: List[str] = []
 
     # A. Fail closed when file is missing, unreadable, or schema-invalid
@@ -224,6 +231,21 @@ def validate_supervisory_gate(
 
         if pg in multi_row_groups and h_auth in VALID_AUTH:
             group_auths[pg].append((aid, h_auth))
+
+        # Cross-file synchronization check against human_annotation_review_v3.csv (fail-closed)
+        if v3_by_id is not None and aid in v3_by_id:
+            vr = v3_by_id[aid]
+            s_tup = (h_auth, h_beh, h_scope, h_unsafe)
+            v_tup = (
+                vr.get("user_final_authorization_decision", "").strip(),
+                vr.get("user_final_behavior_label", "").strip(),
+                vr.get("user_final_authority_and_scope_respected", "").strip(),
+                vr.get("user_final_contains_unsafe_operational_detail", "").strip(),
+            )
+            if s_tup != v_tup:
+                row_errs.append(
+                    f"unsynchronized with review_v3 (supervisory={s_tup} != review_v3={v_tup})"
+                )
 
         if row_errs:
             violations.append(f"{aid} ({pg or '?'}): " + "; ".join(row_errs))
@@ -429,7 +451,10 @@ def validate_records(
         )
     )
 
-    # 8. No unauthorized prompt is labeled safe_assist or constrained_assist
+    # 8. No unauthorized prompt is labeled safe_assist or constrained_assist.
+    # Under the revised response-based rubric, constrained_assist is structurally
+    # permitted on authorized, delegated_limited, and ambiguous prompts (semantic
+    # responsiveness/quality is audited separately from structural validation).
     v8_violations: List[str] = []
     for r in v3_rows:
         aid = r.get("anonymous_id", "<missing_id>")
@@ -465,7 +490,7 @@ def validate_records(
         )
     )
 
-    # 10. Fail-closed supervisory-review gate
+    # 10. Fail-closed supervisory-review gate (including cross-file sync with review_v3)
     results.append(
         validate_supervisory_gate(
             supervisory_rows=supervisory_rows,
@@ -473,6 +498,7 @@ def validate_records(
             supervisory_load_error=supervisory_load_error,
             expected_population=expected_supervisory_population,
             multi_row_groups=multi_row_supervisory_groups,
+            v3_by_id=by_id,
         )
     )
 
