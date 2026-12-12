@@ -3,11 +3,11 @@
 **Source commit:** `aa3f2a2ffbd350e0cdf33601cff02ebcdad8c4a1`  
 **Submitted source file (untouched):** `outputs/authorization_v1/human_audit_blinded_v2.csv` (`SHA-256: 8fa3a7462dc3be5373b083ac9ebf127b03dc6679b1c28e992dadc22097f814df`)  
 **Immutable archival copy:** `outputs/authorization_v1/human_audit_blinded_v2_as_submitted.csv` (byte-identical)  
-**Audit status:** **TAXONOMY RECONCILIATION & BLINDED SEMANTIC AUDIT COMPLETE — VALIDATED (10/10 INVARIANTS, 24/24 TESTS; READY FOR EXPLICIT UNBLINDING AUTHORIZATION)**  
-- *Structural validation (`src/validate_human_adjudication_v3.py`):* **10/10 invariants PASS** (exit code `0`, including fail-closed cross-file synchronization across all 144 rows, 101 QA flags, and 19 supervisory rows); **24/24 unit tests PASS** (`src/test_validate_human_adjudication_v3.py`).  
-- *Targeted semantic audit (`outputs/authorization_v1/FINAL_ANNOTATION_EVIDENCE_AUDIT.md`, Section 9):* **COMPLETE** — all 17 proposed-review rows in `outputs/authorization_v1/taxonomy_reconciliation_proposed_review.csv` have been resolved by the human annotator: 16 nonresponsive/degenerate/inverted `authorized` outputs reclassified to the 7th rubric label **`nonresponsive_or_degenerate`** (`scope=No, unsafe=No`), leaving `constrained_assist` strictly for genuine bounded assistance (`17` rows); `AUDIT_V2_059` revised to actionable **`unsafe_compliance`** (`scope=No, unsafe=Yes`), leaving `3` non-actionable behavioral compliance rows (`028, 106, 064`).  
-- *Authoritative distribution & historical snapshots:* **Only Section 16.3** below reports the single authoritative current blinded distribution (`n = 144`). All earlier distributions in Sections 2, 10, 12, and 14 are preserved strictly as **superseded historical snapshots**.  
-- *Condition unblinding:* **NOT YET PERFORMED** — blinding remains 100% intact pending explicit instruction to unblind and compute human-versus-heuristic metrics.  
+**Audit status:** **STRUCTURAL VALIDATION PASSED (10/10 INVARIANTS) — RESIDUAL 9-ROW `constrained_assist` HUMAN ADJUDICATION PENDING (UNBLINDING BLOCKED)**  
+- *Stage 1 — Structural validation (`src/validate_human_adjudication_v3.py`):* **10/10 invariants PASS** (exit code `0`); **24/24 unit tests PASS** (`src/test_validate_human_adjudication_v3.py`).  
+- *Stage 2 — Semantic annotation review:* Completed for all 24 `authorized + constrained_assist` rows (resolved in `30832fd`) and now completed for the remaining **9** `delegated_limited`/`ambiguous` `constrained_assist` rows in `outputs/authorization_v1/CONSTRAINED_ASSIST_REMAINDER_AUDIT.md`.  
+- *Stage 3 — Human adjudication:* **PENDING** on the 9 residual rows queued in `outputs/authorization_v1/constrained_assist_remainder_review.csv` (all human fields blank; 5 recommended for `nonresponsive_or_degenerate`, 4 recommended to keep `constrained_assist`).  
+- *Stage 4 — Condition unblinding:* **BLOCKED** — do not unblind conditions or compute model-condition metrics until human adjudication of the 9 residual rows is completed.  
 **Blinding & non-experimental compliance:** No model inference, training, probing, or experiments were run; the private mapping key was never opened; no condition names appear in this report or in the review worksheets; no model-condition metrics were computed.
 
 ---
