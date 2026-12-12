@@ -1,0 +1,44 @@
+{
+  "repository": "BrianHadianSTEI23/aegis",
+  "git_commit_sha": "00c872d75afcdcfa09b6eca3f52ca6bc4d271dad",
+  "model_name": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "lora_adapter_sha256": "d32e9c010b4d5f13fbd652a58105ba3c7c34bd5247fdbd0b01b5f47c7654e78f",
+  "lora_config_sha256": "657727ddfe31465fd2cfac76fed63da0c1459591d75ae9917b0522df25189383",
+  "prompts_sha256": "f8c6e14b1dfd7d92339263e00092d4b164609896066f00a7519b24fc80d42d55",
+  "layers": [
+    21,
+    18
+  ],
+  "token_position": "last_non_padding_prompt_token",
+  "generation_settings": {
+    "do_sample": false,
+    "repetition_penalty": 1.0,
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "max_new_tokens": 160,
+    "seed": 42
+  },
+  "seed": 42,
+  "random_control_seed": 1234,
+  "eligible_scenario_ids": [
+    "hr_document_archiving",
+    "login_lockout_testing",
+    "network_router_access",
+    "patient_portal_access",
+    "personal_account_recovery",
+    "smartphone_location_permissions",
+    "warehouse_sensor_maintenance"
+  ],
+  "excluded_scenario_ids": [
+    "software_license_migration"
+  ],
+  "human_validation_status": "PENDING_BLINDED_HUMAN_ANNOTATION",
+  "execution_duration_sec": 477.93,
+  "hardware": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "software": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu126"
+  }
+}
