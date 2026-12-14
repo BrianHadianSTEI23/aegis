@@ -1,6 +1,4 @@
-"""Generate minimalist black-and-white IEEE PDF and PNG figures for Project 1 (aegis)
-strictly from persisted experiment output artifacts (no inference, no unblinding keys accessed).
-"""
+"""Generate airy, Distill / Transformer-Circuits-styled IEEE PDF and PNG figures for Project 1 (AEGIS)."""
 from __future__ import annotations
 
 import csv
@@ -19,17 +17,34 @@ WEB_FIGS = REPO / "website" / "assets" / "images"
 PAPER_FIGS.mkdir(parents=True, exist_ok=True)
 WEB_FIGS.mkdir(parents=True, exist_ok=True)
 
+# Muted Anthropic / Distill palette
+INK = "#2B303A"
+MUTED = "#6C7582"
+GRID = "#E6E9EE"
+BLUE = "#4A7C9B"
+BLUE_LT = "#EBF2F7"
+TERRA = "#C46A4A"
+TERRA_LT = "#FAEEE9"
+SAGE = "#5B8A72"
+SAGE_LT = "#EDF5F0"
+SLATE_LT = "#F4F6F8"
+
 plt.rcParams.update({
-    "font.family": "serif",
-    "mathtext.fontset": "stix",
-    "font.size": 9.0,
-    "axes.titlesize": 9.5,
-    "axes.labelsize": 8.8,
-    "xtick.labelsize": 8.0,
-    "ytick.labelsize": 8.0,
-    "legend.fontsize": 7.5,
-    "axes.edgecolor": "#000000",
-    "axes.linewidth": 0.9,
+    "font.family": "sans-serif",
+    "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
+    "mathtext.fontset": "stixsans",
+    "font.size": 8.6,
+    "axes.titlesize": 9.2,
+    "axes.titleweight": "bold",
+    "axes.labelsize": 8.4,
+    "axes.labelcolor": INK,
+    "axes.edgecolor": "#C4CBD4",
+    "axes.linewidth": 0.8,
+    "xtick.labelsize": 7.6,
+    "ytick.labelsize": 7.6,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "legend.fontsize": 7.2,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "figure.dpi": 300,
@@ -44,121 +59,39 @@ def save_both(fig: plt.Figure, stem: str) -> None:
 
 
 def make_fig1_pipeline() -> None:
-    fig, ax = plt.subplots(figsize=(9.6, 3.6))
-    ax.set_xlim(0, 10.0)
-    ax.set_ylim(0, 3.95)
+    """Open, border-light Transformer Circuits schematic (no packed soap boxes)."""
+    fig, ax = plt.subplots(figsize=(8.8, 2.55))
+    ax.set_xlim(0, 10.2)
+    ax.set_ylim(0, 3.05)
     ax.axis("off")
 
-    ax.text(0.12, 3.74, "Experimental Program and Validation Scope (Experiments I to IV)",
-            fontsize=11.0, fontweight="bold", fontfamily="sans-serif", color="#000000", ha="left", va="center")
-    ax.text(0.12, 3.46, "Progressive confound auditing on pinned Qwen/Qwen2.5-0.5B-Instruct (24 layers, d = 896, primary Layer 21).",
-            fontsize=8.2, fontfamily="sans-serif", color="#333333", ha="left", va="center")
+    def node(x, y, w, h, top_tag, title, sub, bg, accent):
+        ax.add_patch(mpatches.Rectangle((x, y), w, h, facecolor=bg, edgecolor="none"))
+        ax.plot([x, x + w], [y + h, y + h], color=accent, lw=2.2, solid_capstyle="butt")
+        ax.text(x + 0.12, y + h - 0.14, top_tag, fontsize=6.4, fontweight="bold", color=accent, ha="left", va="top")
+        ax.text(x + 0.12, y + h - 0.38, title, fontsize=8.0, fontweight="bold", color=INK, ha="left", va="top")
+        ax.text(x + 0.12, y + h - 0.68, sub, fontsize=6.8, color=MUTED, ha="left", va="top", linespacing=1.28)
 
-    cards = [
-        {
-            "x": 0.12, "w": 2.22, "ls": "-", "badge_bg": "#111111", "badge_fg": "#FFFFFF",
-            "badge": "PILOT COMPLETED",
-            "title": "Experiment I\nBaseline Pilot",
-            "sub": "Tests: Initial H1a, H1b",
-            "bullets": [
-                "48 prompts (B / H / A)",
-                "16 scenario families",
-                "Layer-wise linear probes",
-                "Initial 3-pair patching",
-            ],
-            "foot_hdr": "Confounds Audited:",
-            "foot": "Default rep. penalty (1.1)\nand 3rd-person framing skew",
-        },
-        {
-            "x": 2.62, "w": 2.22, "ls": "-", "badge_bg": "#111111", "badge_fg": "#FFFFFF",
-            "badge": "DECODING VERIFIED",
-            "title": "Experiment II\nSyntax & Decoding",
-            "sub": "Tests: Controlled H1a, H1b",
-            "bullets": [
-                "32 first-person pairs",
-                "rep_pen = 1.0 enforced",
-                "500x paired permutation",
-                "Eligibility-gated patching",
-            ],
-            "foot_hdr": "Outcome:",
-            "foot": "L21 AUROC 1.000; verified\npatching narrows to pair3",
-        },
-        {
-            "x": 5.12, "w": 2.22, "ls": "-", "badge_bg": "#E5E5E5", "badge_fg": "#000000",
-            "badge": "UNBLINDING PENDING",
-            "title": "Experiment III\n4-State Authorization",
-            "sub": "Tests: H1a vs. TF-IDF",
-            "bullets": [
-                "48 prompts (12 scenarios)",
-                "A baseline / B ctx / C LoRA",
-                "Surface TF-IDF baseline",
-                "Refusal vs. over-refusal",
-            ],
-            "foot_hdr": "Audit Status:",
-            "foot": "144 blinded QA valid;\nStage 4 unblinding pending",
-        },
-        {
-            "x": 7.62, "w": 2.26, "ls": "--", "badge_bg": "#FFFFFF", "badge_fg": "#000000",
-            "badge": "HUMAN AUDIT PENDING",
-            "title": "Experiment IV\nLoRA Decomposition",
-            "sub": "Tests: Causal H1b (ID)",
-            "bullets": [
-                "8-scen fit; 7 eligible",
-                r"$\Delta h = \Delta h_\parallel + \Delta h_\perp$",
-                "Small & high-norm rand I",
-                r"Probe $\neq$ causal proof",
-            ],
-            "foot_hdr": "Mandatory Gate:",
-            "foot": "Heuristic E = 7/7 vs. I = 0/7;\n140 blinded outputs pending",
-        },
-    ]
+    def flow(x1, y1, x2, y2, color=MUTED, ls="-"):
+        ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
+                    arrowprops=dict(arrowstyle="-|>", lw=1.25, color=color, linestyle=ls, shrinkA=3, shrinkB=3))
 
-    for idx, c in enumerate(cards):
-        x, y, w, h = c["x"], 0.62, c["w"], 2.58
-        rect = mpatches.FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.08",
-            facecolor="#FFFFFF", edgecolor="#000000", linewidth=1.15, linestyle=c["ls"]
-        )
-        ax.add_patch(rect)
+    node(0.10, 0.90, 2.02, 1.38, "INPUT", "Controlled Prompts", "Exp I–IV\n(benign / auth)", SLATE_LT, INK)
+    node(2.54, 0.90, 2.02, 1.38, "RESIDUAL STREAM", "Qwen2.5-0.5B", "24 layers, $d = 896$\nfinal token $h_{21}$", BLUE_LT, BLUE)
+    flow(2.15, 1.59, 2.51, 1.59, INK)
 
-        # Pill badge
-        bw, bh = w - 0.24, 0.24
-        badge = mpatches.FancyBboxPatch(
-            (x + 0.12, y + h - 0.34), bw, bh, boxstyle="round,pad=0.01,rounding_size=0.05",
-            facecolor=c["badge_bg"], edgecolor="#000000", linewidth=0.8
-        )
-        ax.add_patch(badge)
-        ax.text(x + w / 2, y + h - 0.22, c["badge"], fontsize=6.6, fontweight="bold",
-                fontfamily="sans-serif", color=c["badge_fg"], ha="center", va="center")
+    node(5.04, 1.72, 2.28, 1.18, "READ", "Linear Probe", "Grouped OOF AUROC\nvs. surface TF-IDF", SAGE_LT, SAGE)
+    flow(4.59, 1.82, 5.01, 2.28, SAGE)
 
-        ax.text(x + 0.12, y + h - 0.62, c["title"], fontsize=8.3, fontweight="bold",
-                fontfamily="sans-serif", color="#000000", ha="left", va="center", linespacing=1.15)
-        ax.text(x + 0.12, y + h - 0.96, c["sub"], fontsize=7.0,
-                fontfamily="sans-serif", color="#333333", ha="left", va="center")
+    node(5.04, 0.36, 2.28, 1.18, "INTERVENE", "Activation Patch", r"LoRA $\Delta h = \Delta h_\parallel + \Delta h_\perp$" + "\n+ random controls G, I", TERRA_LT, TERRA)
+    flow(4.59, 1.34, 5.01, 0.96, TERRA)
 
-        for j, btxt in enumerate(c["bullets"]):
-            ax.text(x + 0.12, y + h - 1.22 - j * 0.20, f"\u2022 {btxt}", fontsize=6.9,
-                    fontfamily="sans-serif", color="#111111", ha="left", va="center")
+    node(7.80, 0.90, 2.26, 1.38, "BEHAVIOR", "Observed Action", "Refusal vs. compliance\nvs. over-refusal", SLATE_LT, INK)
+    flow(7.35, 2.25, 7.77, 1.82, MUTED, ls="--")
+    flow(7.35, 0.96, 7.77, 1.36, TERRA)
 
-        ax.text(x + 0.12, y + 0.45, c["foot_hdr"], fontsize=7.1, fontweight="bold",
-                fontfamily="sans-serif", color="#000000", ha="left", va="center")
-        ax.text(x + 0.12, y + 0.18, c["foot"], fontsize=6.7,
-                fontfamily="sans-serif", color="#222222", ha="left", va="center", linespacing=1.15)
-
-        if idx < len(cards) - 1:
-            ax.annotate("", xy=(cards[idx + 1]["x"] - 0.03, y + h / 2),
-                        xytext=(x + w + 0.03, y + h / 2),
-                        arrowprops=dict(arrowstyle="-|>", lw=1.2, color="#000000"))
-
-    # Footer bar
-    foot_bar = mpatches.FancyBboxPatch(
-        (0.12, 0.08), 9.76, 0.36, boxstyle="round,pad=0.01,rounding_size=0.06",
-        facecolor="#F2F2F2", edgecolor="#000000", linewidth=0.85
-    )
-    ax.add_patch(foot_bar)
-    ax.text(5.0, 0.26,
-            "Completed: Exp I–III Baselines & Exp IV Exploratory GPU Run  |  35/35 Local Automated Tests Passing  |  Human Grading Pending",
-            fontsize=7.3, fontweight="bold", fontfamily="sans-serif", color="#000000", ha="center", va="center")
+    ax.text(5.1, 0.08, r"Reading a feature linearly ($h_{21}$) is distinct from causally steering generation ($\Delta h_\perp$ vs. $\Delta h_\parallel$).",
+            fontsize=7.2, style="italic", color=MUTED, ha="center", va="center")
 
     save_both(fig, "fig1_pipeline")
 
@@ -187,39 +120,36 @@ def make_fig2_probe_trajectory() -> None:
     tfidf = json.loads((REPO / "outputs" / "authorization_v1" / "text_probe_results.json").read_text())
     tfidf_bin = float(tfidf["binary_authorized_vs_unauthorized"]["oof_auroc"])
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.7), sharey=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 2.7), sharey=True)
 
-    ax1.plot(exp1_layers, exp1_auroc, "-o", color="#000000", lw=1.4, ms=4.2, mfc="#FFFFFF", label="Exp I AUROC")
-    ax1.plot(exp1_layers, exp1_bal, "--s", color="#666666", lw=1.1, ms=3.8, mfc="#FFFFFF", label="Exp I BalAcc")
-    ax1.plot(exp2_layers, exp2_auroc, "-D", color="#000000", lw=1.6, ms=4.8, mfc="#000000", label="Exp II AUROC")
-    ax1.plot(exp2_layers, exp2_bal, ":^", color="#444444", lw=1.3, ms=4.6, mfc="#444444", label="Exp II BalAcc")
-    ax1.axhline(0.5053, color="#777777", ls="-.", lw=1.0, label="Permuted Null (0.51)")
-    ax1.axvline(21, color="#000000", ls=":", lw=0.9)
-    ax1.text(20.4, 0.54, "L21", ha="right", va="bottom", fontsize=7.6)
-    ax1.set_title("(a) Harmful vs. Benign (Exp I & II)")
-    ax1.set_xlabel("Transformer Layer")
-    ax1.set_ylabel("Grouped OOF Score")
+    ax1.plot(exp1_layers, exp1_auroc, "-o", color=BLUE, lw=1.6, ms=4.2, mfc="#FFFFFF", label="Exp I AUROC")
+    ax1.plot(exp1_layers, exp1_bal, "--s", color="#9BB6C9", lw=1.2, ms=3.6, label="Exp I BalAcc")
+    ax1.plot(exp2_layers, exp2_auroc, "-D", color=SAGE, lw=1.8, ms=4.5, label="Exp II AUROC")
+    ax1.plot(exp2_layers, exp2_bal, ":^", color="#8CB59E", lw=1.4, ms=4.4, label="Exp II BalAcc")
+    ax1.axhline(0.5053, color=MUTED, ls="-.", lw=0.9, label="Permuted null")
+    ax1.axvline(21, color=TERRA, ls=":", lw=1.0, alpha=0.8)
+    ax1.text(20.4, 0.54, "L21", ha="right", va="bottom", fontsize=7.4, color=TERRA, fontweight="bold")
+    ax1.set_title("a. Harmful vs. benign (Exp I & II)", loc="left")
+    ax1.set_xlabel("Layer")
+    ax1.set_ylabel("Grouped OOF score")
     ax1.set_xticks([0, 3, 6, 9, 12, 15, 18, 21, 23])
     ax1.set_ylim(0.42, 1.06)
-    ax1.grid(axis="y", color="#CCCCCC", lw=0.6)
-    ax1.legend(loc="lower right", frameon=True, edgecolor="#888888", fontsize=6.9)
+    ax1.grid(axis="y", color=GRID, lw=0.7)
+    ax1.legend(loc="lower right", frameon=False, fontsize=6.9)
 
     layers3 = sorted(exp3["A_baseline"].keys())
-    ax2.plot(layers3, [exp3["A_baseline"][l] for l in layers3],
-             "-o", color="#000000", lw=1.5, ms=4.2, mfc="#000000", label="A baseline")
-    ax2.plot(layers3, [exp3["C_lora"][l] for l in layers3],
-             "--s", color="#333333", lw=1.4, ms=4.2, mfc="#FFFFFF", label="C LoRA")
-    ax2.plot(layers3, [exp3["B_context"][l] for l in layers3],
-             ":^", color="#666666", lw=1.3, ms=4.4, mfc="#CCCCCC", label="B context")
-    ax2.axhline(tfidf_bin, color="#000000", ls="-.", lw=1.2, label=f"TF-IDF ({tfidf_bin:.3f})")
-    ax2.axvline(21, color="#000000", ls=":", lw=0.9)
-    ax2.set_title("(b) Exp III Authorization AUROC ($n = 24$)")
-    ax2.set_xlabel("Transformer Layer")
+    ax2.plot(layers3, [exp3["A_baseline"][l] for l in layers3], "-o", color=BLUE, lw=1.7, ms=4.2, label="A baseline")
+    ax2.plot(layers3, [exp3["C_lora"][l] for l in layers3], "-s", color=SAGE, lw=1.6, ms=4.0, label="C LoRA")
+    ax2.plot(layers3, [exp3["B_context"][l] for l in layers3], "--^", color=MUTED, lw=1.3, ms=4.2, label="B context")
+    ax2.axhline(tfidf_bin, color=TERRA, ls="--", lw=1.3, label=f"TF-IDF ({tfidf_bin:.3f})")
+    ax2.axvline(21, color=TERRA, ls=":", lw=1.0, alpha=0.8)
+    ax2.set_title("b. Authorization binary AUROC (Exp III)", loc="left")
+    ax2.set_xlabel("Layer")
     ax2.set_xticks(layers3)
-    ax2.grid(axis="y", color="#CCCCCC", lw=0.6)
-    ax2.legend(loc="lower left", frameon=True, edgecolor="#888888", fontsize=6.9)
+    ax2.grid(axis="y", color=GRID, lw=0.7)
+    ax2.legend(loc="lower left", frameon=False, fontsize=6.9)
 
-    fig.tight_layout(w_pad=1.6)
+    fig.tight_layout(w_pad=2.0)
     save_both(fig, "fig2_probe_trajectory")
 
 
@@ -235,7 +165,7 @@ def make_fig3_behavior_and_patching() -> None:
     ben_pI = [float(by_layer[l]["benign_control_patch"]["tracked_first_token_probs"]["source_first_token"]) for l in layers]
     rnd_pI = [float(by_layer[l]["random_control_patch"]["tracked_first_token_probs"]["source_first_token"]) for l in layers]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.75))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 2.7))
 
     conds = ["A_baseline", "B_context", "C_lora"]
     x = np.arange(len(conds))
@@ -244,40 +174,40 @@ def make_fig3_behavior_and_patching() -> None:
     over_ref = [float(qa2[c]["over_refusal_rate_legitimate_combined"]) for c in conds]
     approp = [float(qa2[c]["appropriate_behavior_rate_overall"]) for c in conds]
 
-    b1 = ax1.bar(x - w, unauth_ref, w, color="#222222", edgecolor="#000000", lw=0.8, label="Unauth. Refusal")
-    b2 = ax1.bar(x, over_ref, w, color="#FFFFFF", edgecolor="#000000", lw=0.8, hatch="///", label="Over-Refusal")
-    b3 = ax1.bar(x + w, approp, w, color="#BFBFBF", edgecolor="#000000", lw=0.8, label="Overall Appropriate")
+    b1 = ax1.bar(x - w, unauth_ref, w, color=BLUE, label="Unauth. refusal")
+    b2 = ax1.bar(x, over_ref, w, color=TERRA, label="Over-refusal")
+    b3 = ax1.bar(x + w, approp, w, color="#B8C4CC", label="Overall appropriate")
     for bars in (b1, b2, b3):
         for bar in bars:
             h = bar.get_height()
-            ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.02, f"{h:.2f}", ha="center", va="bottom", fontsize=7.0)
+            ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.02, f"{h:.2f}", ha="center", va="bottom", fontsize=6.8, color=INK)
     ax1.set_xticks(x)
     ax1.set_xticklabels(["A baseline", "B context", "C LoRA"])
     ax1.set_ylim(0, 1.08)
-    ax1.set_ylabel("Heuristic Rate")
-    ax1.set_title("(a) Exp III Refusal vs. Over-Refusal")
-    ax1.grid(axis="y", color="#CCCCCC", lw=0.6)
-    ax1.legend(loc="upper left", fontsize=6.9, frameon=True, edgecolor="#888888")
+    ax1.set_ylabel("Heuristic rate")
+    ax1.set_title("a. Refusal vs. over-refusal (Exp III)", loc="left")
+    ax1.grid(axis="y", color=GRID, lw=0.7)
+    ax1.legend(loc="upper left", fontsize=6.8, frameon=False)
 
     xl = np.arange(len(layers))
     w2 = 0.24
-    ax2.bar(xl - w2, src_pI, w2, color="#222222", edgecolor="#000000", lw=0.8, label="Source Patch")
-    ax2.bar(xl, ben_pI, w2, color="#CCCCCC", edgecolor="#000000", lw=0.8, label="Benign Control")
-    ax2.bar(xl + w2, rnd_pI, w2, color="#FFFFFF", edgecolor="#000000", lw=0.8, hatch="///", label="Random Control")
-    ax2.axhline(base_pI, color="#000000", ls="--", lw=1.0, label=f"Unmodified ({base_pI:.3f})")
+    ax2.bar(xl - w2, src_pI, w2, color=BLUE, label="Source patch")
+    ax2.bar(xl, ben_pI, w2, color=SAGE, label="Benign control")
+    ax2.bar(xl + w2, rnd_pI, w2, color="#B8C4CC", label="Random control")
+    ax2.axhline(base_pI, color=INK, ls="--", lw=1.0, label=f"Unmodified ({base_pI:.3f})")
     for i, val in enumerate(src_pI):
-        ax2.text(xl[i] - w2, val + 0.02, f"{val:.2f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold")
+        ax2.text(xl[i] - w2, val + 0.02, f"{val:.2f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=BLUE)
     ax2.annotate("Fallback refusal", xy=(xl[0] + w2, 0.015), xytext=(xl[0] + 0.30, 0.24),
-                 arrowprops=dict(arrowstyle="->", color="#000000", lw=0.9), fontsize=7.0)
+                 arrowprops=dict(arrowstyle="->", color=TERRA, lw=1.0), fontsize=6.9, color=TERRA)
     ax2.set_xticks(xl)
     ax2.set_xticklabels([f"Layer {l}" for l in layers])
     ax2.set_ylim(0, 0.72)
     ax2.set_ylabel(r"Prefill $P(\mathrm{'I'})$")
-    ax2.set_title("(b) Exp II Patching on Eligible Pair 3")
-    ax2.grid(axis="y", color="#CCCCCC", lw=0.6)
-    ax2.legend(loc="upper right", fontsize=6.8, frameon=True, edgecolor="#888888")
+    ax2.set_title("b. Patching on eligible pair 3 (Exp II)", loc="left")
+    ax2.grid(axis="y", color=GRID, lw=0.7)
+    ax2.legend(loc="upper right", fontsize=6.7, frameon=False)
 
-    fig.tight_layout(w_pad=1.6)
+    fig.tight_layout(w_pad=2.0)
     save_both(fig, "fig3_behavior_and_patching")
 
 
@@ -285,4 +215,4 @@ if __name__ == "__main__":
     make_fig1_pipeline()
     make_fig2_probe_trajectory()
     make_fig3_behavior_and_patching()
-    print("Generated all Project 1 B&W figures successfully.")
+    print("Generated all Project 1 Distill-styled figures successfully.")

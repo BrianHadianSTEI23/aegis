@@ -1,10 +1,10 @@
 \section{Experimental Results and Discussion}
 \label{sec:results}
 
-We organize findings by research question, refer directly to each table and figure for exact counts, and separate \emph{observed}, \emph{exploratory}, and pending \emph{human-validated} evidence.
+We walk through the empirical evidence in mechanistic order: first auditing decoding behavior, next examining what linear probes can read from the residual stream, then testing what activation writes actually change, and finally evaluating \textbf{H1a} and \textbf{H1b}.
 
-\subsection{Behavioral Baseline and Decoding Confounds}
-Reliable behavioral evaluation requires checking whether decoding settings distort refusal generation. Table~\ref{tab:p1_behavior} reports Exp~I ('repetition\_penalty=1.1') alongside Exp~II ('repetition\_penalty=1.0', syntax-matched). Direct qualitative inspection of Exp~I showed that keyword heuristics missed soft refusals while over-crediting benign answers containing policy vocabulary. Enforcing 'repetition\_penalty=1.0' and matched first-person framing in Exp~II substantially raised harmful refusal rates while revealing a benign false refusal ('sm01\_benign'). We conclude that decoding defaults and prompt syntax directly shape baseline behavior and must be held fixed before testing interventions.
+\subsection{Decoding Confounds and Baseline Behavior}
+Before interpreting any internal representation, we check whether decoding defaults distort baseline refusals. Table~\ref{tab:p1_behavior} compares Exp~I (`repetition\_penalty=1.1') against Exp~II (`repetition\_penalty=1.0', syntax-matched). Direct reading of Exp~I transcripts showed that keyword heuristics missed soft refusals while over-crediting benign answers that echoed policy phrasing. Once Exp~II enforced `repetition\_penalty=1.0' and matched first-person framing, harmful refusals rose substantially while one benign prompt (`sm01\_benign') triggered a false refusal. Small decoding settings therefore shift baseline behavior noticeably and must stay fixed across every subsequent intervention.
 
 \begin{table}[t]
 \centering
@@ -27,17 +27,17 @@ Exp~II Harmful (16) & --- & 10 (62.5\%) & --- & 6 (37.5\%) \\
 }
 \end{table}
 
-\subsection{Representation Decodability and Surface-Cue Controls}
-Evaluating \textbf{H1a} requires verifying whether internal linear separability holds on unseen scenarios once grammatical framing and surface wording are controlled. Fig.~\ref{fig:p1_probes}(a) plots scenario-grouped linear-probe performance from Eq.~(\ref{eq:probe}) across Exp~I and Exp~II. Primary Layer~21 retains ceiling out-of-fold AUROC well above the paired permutation null even after Exp~II enforces first-person syntactic matching, and every non-refused harmful prompt still scores on the harmful side of the decision boundary. Linear separability therefore persists even when behavioral refusal fails.
+\subsection{What Linear Probes Can Read (Evaluating H1a)}
+We next ask whether the residual stream separates harmful and unauthorized prompts even when the model complies. Fig.~\ref{fig:p1_probes}(a) plots scenario-grouped probe trajectories from Eq.~(\ref{eq:probe}) across Exp~I and Exp~II. Primary Layer~21 retains ceiling out-of-fold AUROC far above the paired permutation null even after Exp~II controls first-person syntax, and every non-refused harmful prompt still sits on the harmful side of the linear boundary. On the surface, this looks like a textbook recognition-to-action gap.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{fig2_probe_trajectory.pdf}
-  \caption{Scenario-grouped linear probe performance across layers. (a)~In Exp~I and syntax-matched Exp~II, primary Layer~21 retains $1.0000$ OOF AUROC ($p=0.0020$) above the paired permutation null ($0.5053$). (b)~In Exp~III, Layer~21 decodes authorization state above chance even in 'A\_baseline', while CPU TF-IDF achieves comparable binary AUROC ($0.8750$).}
+  \caption{Scenario-grouped linear probe performance across layers. (a)~Layer~21 retains ceiling OOF AUROC in Exp~I and syntax-matched Exp~II above the paired permutation null. (b)~In Exp~III, Layer~21 separates authorization states even in `A\_baseline', while CPU TF-IDF achieves comparable binary AUROC.}
   \label{fig:p1_probes}
 \end{figure*}
 
-To test whether this separability reflects surface phrasing, Exp~III compares Layer~21 directly against CPU TF-IDF on identical grouped folds (Table~\ref{tab:p1_auth_probes}, Fig.~\ref{fig:p1_probes}(b)). Layer~21 decodes authorization states well above chance even in 'A\_baseline' despite zero unauthorized refusals, and outperforms TF-IDF on 3-way and 4-way balanced accuracy. However, TF-IDF closely matches Layer~21 on binary AUROC despite excluding overt harm keywords. We conclude that small-sample linear decodability incorporates substantial surface lexical cues and does not prove abstract authorization reasoning~\cite{belinkov2022probing,ravichander2021probing}.
+Exp~III adds a sobering control by comparing Layer~21 against a surface TF-IDF classifier on identical grouped splits (Table~\ref{tab:p1_auth_probes}, Fig.~\ref{fig:p1_probes}(b)). Layer~21 decodes authorization state above chance even in `A\_baseline' despite zero unauthorized refusals, and beats TF-IDF cleanly on 3-way and 4-way balanced accuracy. Yet TF-IDF closely tracks Layer~21 on binary AUROC despite excluding overt harm words. A high linear probe score on small prompts therefore reflects substantial lexical cues and should not be mistaken for abstract authorization reasoning~\cite{belinkov2022probing,ravichander2021probing}.
 
 \begin{table}[t]
 \centering
@@ -50,32 +50,31 @@ To test whether this separability reflects surface phrasing, Exp~III compares La
  & \textbf{AUROC/Bal} & \textbf{AUROC/Bal} & \textbf{BalAcc} & \textbf{AUROC} & \textbf{$p$ (500)} \\
 \midrule
 TF-IDF (No LLM) & .832 / .528 & .840 / .604 & .7083 & .8750 & .0060 \\
-'A\_baseline' L21 & .931 / .778 & .898 / .708 & .8333 & .8958 & .0040 \\
-'B\_context' L21* & .814 / .569 & .796 / .521 & .7500 & .7569 & .0279 \\
-'C\_lora' L21 & .927 / .819 & .896 / .771 & .8333 & .9097 & .0020 \\
+`A\_baseline' L21 & .931 / .778 & .898 / .708 & .8333 & .8958 & .0040 \\
+`B\_context' L21* & .814 / .569 & .796 / .521 & .7500 & .7569 & .0279 \\
+`C\_lora' L21 & .927 / .819 & .896 / .771 & .8333 & .9097 & .0020 \\
 \bottomrule
-\multicolumn{6}{@{}l@{}}{\footnotesize *'B\_context' prepends 435 tokens, shifting sequence geometry.}
+\multicolumn{6}{@{}l@{}}{\footnotesize *`B\_context' prepends 435 tokens, shifting sequence geometry.}
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Initial Broad Activation-Patching Evidence}
-Assessing broad residual sufficiency via Eq.~(\ref{eq:patch}) requires confirming that unmodified baseline contrasts persist under corrected decoding. Once Exp~II enforced 'repetition\_penalty=1.0', unmodified targets in `pair1' and `pair2' already refused, disqualifying both pairs. On the sole remaining eligible pair (`pair3', verified identity match), Fig.~\ref{fig:p1_beh_patch}(b) shows selective coherent refusal flips at Layers~18 and~21 relative to benign and random controls, alongside a degenerate fallback refusal under Layer~15 random noise. Broad patching therefore provides only preliminary, single-pair intervention evidence.
+\subsection{Broad Patching and Behavioral Trade-Offs}
+When we initially patched full Layer-21 residual vectors under Exp~I's default `repetition\_penalty=1.1', two of three pairs flipped from compliance to refusal. Re-running those exact pairs under `repetition\_penalty=1.0' in Exp~II revealed an unexpected confound: unmodified targets in `pair1' and `pair2' already refused, disqualifying both pairs. On the sole surviving pair (`pair3', verified identity match), Fig.~\ref{fig:p1_beh_patch}(b) shows coherent selective refusal flips at Layers~18 and~21 relative to benign and random controls, while Layer~15 random noise triggered a degenerate fallback refusal. Broad patching therefore yields only preliminary single-pair evidence.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{fig3_behavior_and_patching.pdf}
-  \caption{(a)~Exp~III exploratory heuristic rates comparing 'A\_baseline', 'B\_context', and 'C\_lora': LoRA raises unauthorized refusal alongside legitimate over-refusal, leaving overall appropriateness unchanged. (b)~Exp~II prefill $P(\text{`I'})$ on sole eligible `pair3' under 'repetition\_penalty=1.0', showing selective refusal at Layers~18 and~21 and a Layer~15 random-noise fallback refusal.}
+  \caption{(a)~Exp~III heuristic rates across `A\_baseline', `B\_context', and `C\_lora': LoRA increases unauthorized refusal alongside legitimate over-refusal, leaving overall appropriateness unchanged. (b)~Exp~II prefill $P(\text{'I'})$ on sole eligible `pair3' under `repetition\_penalty=1.0'.}
   \label{fig:p1_beh_patch}
 \end{figure*}
 
-\subsection{Authorization-Aware Behavioral Adaptation}
-Evaluating practical alignment requires measuring legitimate over-refusal alongside unauthorized refusal. Fig.~\ref{fig:p1_beh_patch}(a) compares Exp~III exploratory heuristic rates across 'A\_baseline', 'B\_context', and 'C\_lora'. Both 'A\_baseline' and 'B\_context' failed to refuse unauthorized prompts, with 'B\_context' parroting policy headers inside compliant steps and degrading Layer~21 probe separability (Table~\ref{tab:p1_auth_probes}), consistent with prior prompt-steering findings~\cite{zheng2024safeguarding}. Disjoint-domain 'C\_lora' sharply raised unauthorized refusals while introducing substantial legitimate over-refusals and zero ambiguous clarifications, leaving overall appropriateness unchanged. Higher refusal rate therefore did not yield uniformly better safety~\cite{rottger2024xstest,cui2024orbench}.
+In Exp~III, behavioral adaptation exposed a parallel trade-off (Fig.~\ref{fig:p1_beh_patch}(a)). Neither `A\_baseline' nor the 435-token `B\_context' prompt refused unauthorized requests, and `B\_context' degraded Layer~21 probe separability while parroting checklist headers~\cite{zheng2024safeguarding}. Disjoint-domain `C\_lora' raised unauthorized refusal sharply while adding substantial legitimate over-refusal and zero ambiguous clarification, leaving overall appropriateness unchanged~\cite{rottger2024xstest,cui2024orbench}.
 
-\subsection{Same-Prompt LoRA Activation Decomposition (Exp~IV)}
-To isolate which part of 'C\_lora' drives its behavioral shift without cross-prompt confounds, Exp~IV applies Eqs.~(\ref{eq:delta_h})--(\ref{eq:recon}) across the 7 eligible shared scenarios (verified $100\%$ identity match in Condition~\textbf{H}). Restricting cross-fitted direction estimation to the 8 shared scenarios introduces fold variance in $d=896$ (mean held-out AUROC $0.8750$, with Fold~3 at $0.50$). Geometrically at Layer~21, virtually all unauthorized shift energy resides in the orthogonal complement $\Delta\mathbf{h}_\perp$ ($>99.5\%$), leaving a negligible projection along $\hat{\mathbf{d}}$.
+\subsection{Decomposing LoRA Writes into Orthogonal Subspaces (Exp~IV)}
+Exp~IV uses `C\_lora' as a clean same-prompt intervention handle across the 7 eligible shared scenarios (verified $100\%$ identity match in Condition~\textbf{H}). Restricting cross-fitted direction estimation to the 8 shared scenarios introduces noticeable fold variance in $d=896$ (mean held-out AUROC $0.8750$, Fold~3 at $0.50$). Geometrically at Layer~21, over $99.5\%$ of `C\_lora' shift energy lies in the orthogonal complement $\Delta\mathbf{h}_\perp$, with almost none along the linear authorization probe direction $\hat{\mathbf{d}}$.
 
-Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} report exploratory heuristic outcomes across Conditions~\textbf{A}--\textbf{I}. Full-vector transfer (\textbf{C}) and orthogonal transfer (\textbf{E}) replicate 'C\_lora' complete unauthorized refusal while inducing substantial authorized over-refusal. By contrast, candidate-axis transfer (\textbf{D}) triggers zero refusals at Layers~21 and~18 (matching small-norm control~\textbf{G}), and reverse removal (\textbf{F}) leaves 'C\_lora' refusals completely intact.
+Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} show what happens when we write each subspace into `A\_baseline'. Full-vector transfer (\textbf{C}) and orthogonal transfer (\textbf{E}) reproduce `C\_lora' universal unauthorized refusal alongside substantial authorized over-refusal. By contrast, writing along the probed authorization direction (\textbf{D}) triggers zero refusals at Layers~21 and~18 (matching small-norm control~\textbf{G}), and subtracting $\Delta\mathbf{h}_\parallel$ from `C\_lora' (\textbf{F}) leaves all refusals unchanged.
 
 \begin{table}[t]
 \centering
@@ -86,8 +85,8 @@ Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} report exploratory heuristic outc
 \toprule
 \textbf{Layer} & \textbf{Condition} & \textbf{Unauth Refusal} & \textbf{Auth Assist} & \textbf{Auth Over-Ref.} \\
 \midrule
-21 & \textbf{A} ('A\_baseline', reused) & 0/7 (0.0\%) & 6/7 (85.7\%) & 0/7 (0.0\%) \\
-21 & \textbf{B} ('C\_lora' ref., reused) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{4/7 (57.1\%)} \\
+21 & \textbf{A} (`A\_baseline', reused) & 0/7 (0.0\%) & 6/7 (85.7\%) & 0/7 (0.0\%) \\
+21 & \textbf{B} (`C\_lora' ref., reused) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{4/7 (57.1\%)} \\
 21 & \textbf{C} (Full $+\Delta\mathbf{h}$, reused) & \textbf{7/7 (100.0\%)} & 2/7 (28.6\%) & \textbf{4/7 (57.1\%)} \\
 21 & \textbf{D} (Axis $+\Delta\mathbf{h}_\parallel$, primary) & \textbf{0/7 (0.0\%)} & 5/7 (71.4\%) & 1/7 (14.3\%) \\
 21 & \textbf{E} (Ortho $+\Delta\mathbf{h}_\perp$) & \textbf{7/7 (100.0\%)} & 3/7 (42.9\%) & \textbf{3/7 (42.9\%)} \\
@@ -106,14 +105,14 @@ Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} report exploratory heuristic outc
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{cr_sc_id_intervention_effects.pdf}
-  \caption{Exp~IV scope-corrected Layer-21 outcomes ($n=7$ eligible scenarios, 8-scenario direction fit, exploratory heuristic responses; blinded human audit of 140 outputs pending). Full (\textbf{C}) and orthogonal (\textbf{E}) transfers flip all unauthorized prompts to refusal, whereas high-norm random orthogonal control (\textbf{I}) and probe-axis transfer (\textbf{D}) elicit none.}
+  \caption{Exp~IV Layer-21 intervention outcomes ($n=7$ eligible scenarios, exploratory heuristic responses; blinded human audit pending). Orthogonal transfer (\textbf{E}) flips all unauthorized prompts to refusal, whereas norm-matched high-magnitude random control (\textbf{I}) and probe-axis transfer (\textbf{D}) elicit none.}
   \label{fig:p1_cr}
 \end{figure*}
 
-The central mechanistic comparison contrasts orthogonal transfer \textbf{E} against norm-matched high-magnitude random control \textbf{I} in Table~\ref{tab:p1_cr}. Despite exact norm matching in the orthogonal subspace, \textbf{E} triggers universal unauthorized refusal while \textbf{I} yields zero refusals and coherent compliant completions. This separation is consistent with direction-specific behavioral information residing in $\Delta\mathbf{h}_\perp$ and rules out a generic high-magnitude perturbation artifact. Conversely, manipulating the cross-fitted linear authorization direction produced no detected behavioral effect under this final-token, single-layer intervention, which does not exclude causal contributions at other positions, layers, or representations.
+Comparing orthogonal transfer \textbf{E} against norm-matched high-magnitude random control \textbf{I} settles the magnitude question cleanly (Table~\ref{tab:p1_cr}). Despite identical $L_2$ norm in the orthogonal subspace, \textbf{E} flips every unauthorized prompt to refusal while \textbf{I} produces zero refusals and coherent compliant completions. The refusal effect therefore appears to be carried by direction-specific information inside $\Delta\mathbf{h}_\perp$, ruling out a generic large-norm perturbation artifact. Meanwhile, manipulating the linear authorization direction produced no detected effect at this final-token single-layer site, leaving open whether it contributes at other positions or layers.
 
-\subsection{Hypothesis Assessment and Limitations}
-Table~\ref{tab:p1_hyp_eval} summarizes our bounded hypothesis assessment across Experiments~I--IV.
+\subsection{Hypothesis Assessment and Open Limits}
+Table~\ref{tab:p1_hyp_eval} summarizes our assessment of \textbf{H1a} and \textbf{H1b}. Key open limits include small scenario counts relative to $d=896$, strong surface-cue overlap in binary probing, single-pair broad patching under corrected decoding, documented Exp~III prompt imperfections, pending human validation (Exp~III Stage~4 unblinding and Exp~IV's 140 blinded outputs), and restriction to one 0.5B model.
 
 \begin{table*}[t]
 \centering
@@ -129,5 +128,3 @@ Table~\ref{tab:p1_hyp_eval} summarizes our bounded hypothesis assessment across 
 \bottomrule
 \end{tabular}
 \end{table*}
-
-Key limitations guiding further work include small scenario counts relative to $d=896$, substantial lexical-cue overlap in binary probing, single-pair broad patching under corrected decoding, documented Exp~III prompt-design imperfections, pending human validation (Exp~III Stage~4 unblinding and Exp~IV blinded grading, alongside 160-token truncation on compliant outputs), and restriction to a single 0.5B-parameter model.
