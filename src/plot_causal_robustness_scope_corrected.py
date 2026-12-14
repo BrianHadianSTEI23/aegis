@@ -27,9 +27,9 @@ SAGE = "#5B8A72"
 GREY = "#B8C4CC"
 
 plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
-    "mathtext.fontset": "stixsans",
+    "font.family": "serif",
+    "font.serif": ["Nimbus Roman", "Times New Roman", "Liberation Serif", "DejaVu Serif"],
+    "mathtext.fontset": "stix",
     "font.size": 8.6,
     "axes.titlesize": 9.2,
     "axes.titleweight": "bold",
