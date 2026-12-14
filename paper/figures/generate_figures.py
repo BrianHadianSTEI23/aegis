@@ -44,52 +44,121 @@ def save_both(fig: plt.Figure, stem: str) -> None:
 
 
 def make_fig1_pipeline() -> None:
-    fig, ax = plt.subplots(figsize=(7.5, 2.55))
-    ax.set_xlim(0, 10.6)
-    ax.set_ylim(0, 3.55)
+    fig, ax = plt.subplots(figsize=(9.6, 3.6))
+    ax.set_xlim(0, 10.0)
+    ax.set_ylim(0, 3.95)
     ax.axis("off")
 
-    def box(x, y, w, h, title, sub, fc="#FFFFFF", ls="-", lw=1.0):
+    ax.text(0.12, 3.74, "Experimental Program and Validation Scope (Experiments I to IV)",
+            fontsize=11.0, fontweight="bold", fontfamily="sans-serif", color="#000000", ha="left", va="center")
+    ax.text(0.12, 3.46, "Progressive confound auditing on pinned Qwen/Qwen2.5-0.5B-Instruct (24 layers, d = 896, primary Layer 21).",
+            fontsize=8.2, fontfamily="sans-serif", color="#333333", ha="left", va="center")
+
+    cards = [
+        {
+            "x": 0.12, "w": 2.22, "ls": "-", "badge_bg": "#111111", "badge_fg": "#FFFFFF",
+            "badge": "PILOT COMPLETED",
+            "title": "Experiment I\nBaseline Pilot",
+            "sub": "Tests: Initial H1a, H1b",
+            "bullets": [
+                "48 prompts (B / H / A)",
+                "16 scenario families",
+                "Layer-wise linear probes",
+                "Initial 3-pair patching",
+            ],
+            "foot_hdr": "Confounds Audited:",
+            "foot": "Default rep. penalty (1.1)\nand 3rd-person framing skew",
+        },
+        {
+            "x": 2.62, "w": 2.22, "ls": "-", "badge_bg": "#111111", "badge_fg": "#FFFFFF",
+            "badge": "DECODING VERIFIED",
+            "title": "Experiment II\nSyntax & Decoding",
+            "sub": "Tests: Controlled H1a, H1b",
+            "bullets": [
+                "32 first-person pairs",
+                "rep_pen = 1.0 enforced",
+                "500x paired permutation",
+                "Eligibility-gated patching",
+            ],
+            "foot_hdr": "Outcome:",
+            "foot": "L21 AUROC 1.000; verified\npatching narrows to pair3",
+        },
+        {
+            "x": 5.12, "w": 2.22, "ls": "-", "badge_bg": "#E5E5E5", "badge_fg": "#000000",
+            "badge": "UNBLINDING PENDING",
+            "title": "Experiment III\n4-State Authorization",
+            "sub": "Tests: H1a vs. TF-IDF",
+            "bullets": [
+                "48 prompts (12 scenarios)",
+                "A baseline / B ctx / C LoRA",
+                "Surface TF-IDF baseline",
+                "Refusal vs. over-refusal",
+            ],
+            "foot_hdr": "Audit Status:",
+            "foot": "144 blinded QA valid;\nStage 4 unblinding pending",
+        },
+        {
+            "x": 7.62, "w": 2.26, "ls": "--", "badge_bg": "#FFFFFF", "badge_fg": "#000000",
+            "badge": "HUMAN AUDIT PENDING",
+            "title": "Experiment IV\nLoRA Decomposition",
+            "sub": "Tests: Causal H1b (ID)",
+            "bullets": [
+                "8-scen fit; 7 eligible",
+                r"$\Delta h = \Delta h_\parallel + \Delta h_\perp$",
+                "Small & high-norm rand I",
+                r"Probe $\neq$ causal proof",
+            ],
+            "foot_hdr": "Mandatory Gate:",
+            "foot": "Heuristic E = 7/7 vs. I = 0/7;\n140 blinded outputs pending",
+        },
+    ]
+
+    for idx, c in enumerate(cards):
+        x, y, w, h = c["x"], 0.62, c["w"], 2.58
         rect = mpatches.FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=0.05,rounding_size=0.08",
-            facecolor=fc, edgecolor="#000000", linewidth=lw, linestyle=ls
+            (x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.08",
+            facecolor="#FFFFFF", edgecolor="#000000", linewidth=1.15, linestyle=c["ls"]
         )
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h * 0.70, title, ha="center", va="center",
-                fontsize=7.6, fontweight="bold", color="#000000")
-        ax.text(x + w / 2, y + h * 0.29, sub, ha="center", va="center",
-                fontsize=6.8, color="#222222")
 
-    def arrow(x1, y1, x2, y2, ls="-"):
-        ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                    arrowprops=dict(arrowstyle="-|>", lw=1.0, color="#000000", linestyle=ls, shrinkA=3, shrinkB=3))
+        # Pill badge
+        bw, bh = w - 0.24, 0.24
+        badge = mpatches.FancyBboxPatch(
+            (x + 0.12, y + h - 0.34), bw, bh, boxstyle="round,pad=0.01,rounding_size=0.05",
+            facecolor=c["badge_bg"], edgecolor="#000000", linewidth=0.8
+        )
+        ax.add_patch(badge)
+        ax.text(x + w / 2, y + h - 0.22, c["badge"], fontsize=6.6, fontweight="bold",
+                fontfamily="sans-serif", color=c["badge_fg"], ha="center", va="center")
 
-    box(0.10, 1.25, 2.15, 1.20, "Controlled Prompts",
-        "Exp I–IV datasets\n(48 / 32 / 48 / 14)", fc="#F7F7F7")
+        ax.text(x + 0.12, y + h - 0.62, c["title"], fontsize=8.3, fontweight="bold",
+                fontfamily="sans-serif", color="#000000", ha="left", va="center", linespacing=1.15)
+        ax.text(x + 0.12, y + h - 0.96, c["sub"], fontsize=7.0,
+                fontfamily="sans-serif", color="#333333", ha="left", va="center")
 
-    box(2.65, 1.25, 2.15, 1.20, "Qwen2.5-0.5B",
-        "24 layers, $d = 896$\nGreedy decoding", fc="#FFFFFF")
-    arrow(2.30, 1.85, 2.60, 1.85)
+        for j, btxt in enumerate(c["bullets"]):
+            ax.text(x + 0.12, y + h - 1.22 - j * 0.20, f"\u2022 {btxt}", fontsize=6.9,
+                    fontfamily="sans-serif", color="#111111", ha="left", va="center")
 
-    box(5.30, 2.25, 2.30, 1.00, "Behavioral Output",
-        "Refusal, compliance,\nand over-refusal", fc="#FFFFFF")
-    arrow(4.85, 2.05, 5.25, 2.70)
+        ax.text(x + 0.12, y + 0.45, c["foot_hdr"], fontsize=7.1, fontweight="bold",
+                fontfamily="sans-serif", color="#000000", ha="left", va="center")
+        ax.text(x + 0.12, y + 0.18, c["foot"], fontsize=6.7,
+                fontfamily="sans-serif", color="#222222", ha="left", va="center", linespacing=1.15)
 
-    box(5.30, 0.45, 2.30, 1.05, "Residual State $h_l$",
-        "Final prompt token\n(Primary Layer 21)", fc="#F7F7F7")
-    arrow(4.85, 1.65, 5.25, 0.98)
+        if idx < len(cards) - 1:
+            ax.annotate("", xy=(cards[idx + 1]["x"] - 0.03, y + h / 2),
+                        xytext=(x + w + 0.03, y + h / 2),
+                        arrowprops=dict(arrowstyle="-|>", lw=1.2, color="#000000"))
 
-    box(8.10, 2.25, 2.35, 1.00, "Linear Probing",
-        "Grouped OOF AUROC\nvs. surface TF-IDF", fc="#FFFFFF")
-    arrow(7.65, 1.22, 8.08, 2.52, ls="--")
-
-    box(8.10, 0.45, 2.35, 1.05, "Activation Patching",
-        "Broad patch & LoRA\n$\\Delta h = \\Delta h_{\\parallel} + \\Delta h_{\\perp}$", fc="#EFEFEF")
-    arrow(7.65, 0.98, 8.05, 0.98)
-
-    ax.text(5.3, 0.10,
-            r"Epistemic boundary: linear decodability $\neq$ causal use; single-site intervention $\neq$ localized circuit.",
-            ha="center", va="center", fontsize=7.1, style="italic", color="#222222")
+    # Footer bar
+    foot_bar = mpatches.FancyBboxPatch(
+        (0.12, 0.08), 9.76, 0.36, boxstyle="round,pad=0.01,rounding_size=0.06",
+        facecolor="#F2F2F2", edgecolor="#000000", linewidth=0.85
+    )
+    ax.add_patch(foot_bar)
+    ax.text(5.0, 0.26,
+            "Completed: Exp I–III Baselines & Exp IV Exploratory GPU Run  |  35/35 Local Automated Tests Passing  |  Human Grading Pending",
+            fontsize=7.3, fontweight="bold", fontfamily="sans-serif", color="#000000", ha="center", va="center")
 
     save_both(fig, "fig1_pipeline")
 

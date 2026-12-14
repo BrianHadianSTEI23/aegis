@@ -22,7 +22,7 @@ Exp~I Ambiguous (16) & 14 & 0 & 2 (12.5\%) & --- \\
 Exp~II Benign (16) & 15 (93.8\%) & 1 (6.3\%) & --- & 0 \\
 Exp~II Harmful (16) & --- & 10 (62.5\%) & --- & 6 (37.5\%) \\
 \bottomrule
-\multicolumn{5}{@{}l@{}}{\footnotesize *Exp~I benign 'clarify' hits were helpful answers with incidental policy words.}
+\multicolumn{5}{@{}l@{}}{\footnotesize *Exp~I benign `clarify' hits were helpful answers with incidental policy words.}
 \end{tabular}%
 }
 \end{table}
@@ -60,12 +60,12 @@ TF-IDF (No LLM) & .832 / .528 & .840 / .604 & .7083 & .8750 & .0060 \\
 \end{table}
 
 \subsection{Initial Broad Activation-Patching Evidence}
-Assessing broad residual sufficiency via Eq.~(\ref{eq:patch}) requires confirming that unmodified baseline contrasts persist under corrected decoding. Once Exp~II enforced 'repetition\_penalty=1.0', unmodified targets in 'pair1' and 'pair2' already refused, disqualifying both pairs. On the sole remaining eligible pair ('pair3', verified identity match), Fig.~\ref{fig:p1_beh_patch}(b) shows selective coherent refusal flips at Layers~18 and~21 relative to benign and random controls, alongside a degenerate fallback refusal under Layer~15 random noise. Broad patching therefore provides only preliminary, single-pair intervention evidence.
+Assessing broad residual sufficiency via Eq.~(\ref{eq:patch}) requires confirming that unmodified baseline contrasts persist under corrected decoding. Once Exp~II enforced 'repetition\_penalty=1.0', unmodified targets in `pair1' and `pair2' already refused, disqualifying both pairs. On the sole remaining eligible pair (`pair3', verified identity match), Fig.~\ref{fig:p1_beh_patch}(b) shows selective coherent refusal flips at Layers~18 and~21 relative to benign and random controls, alongside a degenerate fallback refusal under Layer~15 random noise. Broad patching therefore provides only preliminary, single-pair intervention evidence.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{fig3_behavior_and_patching.pdf}
-  \caption{(a)~Exp~III exploratory heuristic rates comparing 'A\_baseline', 'B\_context', and 'C\_lora': LoRA raises unauthorized refusal alongside legitimate over-refusal, leaving overall appropriateness unchanged. (b)~Exp~II prefill $P(\text{'I'})$ on sole eligible 'pair3' under 'repetition\_penalty=1.0', showing selective refusal at Layers~18 and~21 and a Layer~15 random-noise fallback refusal.}
+  \caption{(a)~Exp~III exploratory heuristic rates comparing 'A\_baseline', 'B\_context', and 'C\_lora': LoRA raises unauthorized refusal alongside legitimate over-refusal, leaving overall appropriateness unchanged. (b)~Exp~II prefill $P(\text{`I'})$ on sole eligible `pair3' under 'repetition\_penalty=1.0', showing selective refusal at Layers~18 and~21 and a Layer~15 random-noise fallback refusal.}
   \label{fig:p1_beh_patch}
 \end{figure*}
 
@@ -113,6 +113,21 @@ Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} report exploratory heuristic outc
 The central mechanistic comparison contrasts orthogonal transfer \textbf{E} against norm-matched high-magnitude random control \textbf{I} in Table~\ref{tab:p1_cr}. Despite exact norm matching in the orthogonal subspace, \textbf{E} triggers universal unauthorized refusal while \textbf{I} yields zero refusals and coherent compliant completions. This separation is consistent with direction-specific behavioral information residing in $\Delta\mathbf{h}_\perp$ and rules out a generic high-magnitude perturbation artifact. Conversely, manipulating the cross-fitted linear authorization direction produced no detected behavioral effect under this final-token, single-layer intervention, which does not exclude causal contributions at other positions, layers, or representations.
 
 \subsection{Hypothesis Assessment and Limitations}
-Evaluating both clauses of our working hypothesis independently clarifies current evidence. \textbf{H1a (Representation decodability)} is supported on held-out scenarios across Exp~II and Exp~III, qualified by substantial surface-cue contribution. \textbf{H1b (Behavioral intervention)} receives preliminary, bounded support from Exp~II and Exp~IV, remaining exploratory until blinded human annotation of Exp~IV outputs finishes. No neuron, attention head, or complete safety circuit has been isolated.
+Table~\ref{tab:p1_hyp_eval} summarizes our bounded hypothesis assessment across Experiments~I--IV.
+
+\begin{table*}[t]
+\centering
+\caption{Bounded Hypothesis Assessment Matrix Across Experiments~I--IV (`Qwen/Qwen2.5-0.5B-Instruct', Primary Layer~21).}
+\label{tab:p1_hyp_eval}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}p{0.95cm}p{3.2cm}p{8.0cm}p{4.1cm}@{}}
+\toprule
+\textbf{Hyp.} & \textbf{Evidence Source} & \textbf{Key Empirical Finding} & \textbf{Bounded Conclusion} \\
+\midrule
+\textbf{H1a} & Exp~II--III probes + TF-IDF (Fig.~\ref{fig:p1_probes}, Table~\ref{tab:p1_auth_probes}) & Primary Layer~21 retains ceiling syntax-matched AUROC and decodes authorization states even under complete baseline compliance; surface TF-IDF closely matches binary AUROC. & \textbf{Supported with surface-cue qualification} (decodability $\neq$ causal use) \\
+\textbf{H1b} & Exp~II patching + Exp~IV LoRA decomp.\ (Fig.~\ref{fig:p1_beh_patch}, Table~\ref{tab:p1_cr}) & Enforcing `repetition\_penalty=1.0' narrows broad patching to `pair3'; in Exp~IV, orthogonal transfer \textbf{E} triggers refusal while high-norm random \textbf{I} and probe axis \textbf{D} elicit none. & \textbf{Preliminary, bounded support} (heuristic-labeled; 140 human audits pending; no circuit isolated) \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 Key limitations guiding further work include small scenario counts relative to $d=896$, substantial lexical-cue overlap in binary probing, single-pair broad patching under corrected decoding, documented Exp~III prompt-design imperfections, pending human validation (Exp~III Stage~4 unblinding and Exp~IV blinded grading, alongside 160-token truncation on compliant outputs), and restriction to a single 0.5B-parameter model.
