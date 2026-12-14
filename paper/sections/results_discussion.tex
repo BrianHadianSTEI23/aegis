@@ -111,20 +111,33 @@ Table~\ref{tab:p1_cr} and Fig.~\ref{fig:p1_cr} show what happens when we write e
 
 Comparing orthogonal transfer \textbf{E} against norm-matched high-magnitude random control \textbf{I} settles the magnitude question cleanly (Table~\ref{tab:p1_cr}). Despite identical $L_2$ norm in the orthogonal subspace, \textbf{E} flips every unauthorized prompt to refusal while \textbf{I} produces zero refusals and coherent compliant completions. The refusal effect therefore appears to be carried by direction-specific information inside $\Delta\mathbf{h}_\perp$, ruling out a generic large-norm perturbation artifact. Meanwhile, manipulating the linear authorization direction produced no detected effect at this final-token single-layer site, leaving open whether it contributes at other positions or layers.
 
-\subsection{Hypothesis Assessment and Open Limits}
-Table~\ref{tab:p1_hyp_eval} summarizes our assessment of \textbf{H1a} and \textbf{H1b}. Key open limits include small scenario counts relative to $d=896$, strong surface-cue overlap in binary probing, single-pair broad patching under corrected decoding, documented Exp~III prompt imperfections, pending human validation (Exp~III Stage~4 unblinding and Exp~IV's 140 blinded outputs), and restriction to one 0.5B model.
+\subsection{Hypothesis Assessment}
+Table~\ref{tab:p1_hyp_eval} summarizes our bounded evaluation of \textbf{H1a} and \textbf{H1b} across Experiments~I--IV.
 
 \begin{table*}[t]
 \centering
 \caption{Bounded Hypothesis Assessment Matrix Across Experiments~I--IV (`Qwen/Qwen2.5-0.5B-Instruct', Primary Layer~21).}
 \label{tab:p1_hyp_eval}
 \renewcommand{\arraystretch}{1.14}
-\begin{tabular}{@{}p{0.95cm}p{3.2cm}p{8.0cm}p{4.1cm}@{}}
+\begin{tabular}{@{}p{0.85cm}p{3.1cm}p{7.8cm}p{4.0cm}@{}}
 \toprule
 \textbf{Hyp.} & \textbf{Evidence Source} & \textbf{Key Empirical Finding} & \textbf{Bounded Conclusion} \\
 \midrule
 \textbf{H1a} & Exp~II--III probes + TF-IDF (Fig.~\ref{fig:p1_probes}, Table~\ref{tab:p1_auth_probes}) & Primary Layer~21 retains ceiling syntax-matched AUROC and decodes authorization states even under complete baseline compliance; surface TF-IDF closely matches binary AUROC. & \textbf{Supported with surface-cue qualification} (decodability $\neq$ causal use) \\
-\textbf{H1b} & Exp~II patching + Exp~IV LoRA decomp.\ (Fig.~\ref{fig:p1_beh_patch}, Table~\ref{tab:p1_cr}) & Enforcing `repetition\_penalty=1.0' narrows broad patching to `pair3'; in Exp~IV, orthogonal transfer \textbf{E} triggers refusal while high-norm random \textbf{I} and probe axis \textbf{D} elicit none. & \textbf{Preliminary, bounded support} (heuristic-labeled; 140 human audits pending; no circuit isolated) \\
+\textbf{H1b} & Exp~II patching + Exp~IV LoRA decomp.\ (Fig.~\ref{fig:p1_beh_patch}, Table~\ref{tab:p1_cr}) & Enforcing `repetition\_penalty=1.0' narrows broad patching to `pair3'; in Exp~IV, orthogonal transfer \textbf{E} triggers refusal while high-norm random \textbf{I} and probe axis \textbf{D} elicit none. & \textbf{Preliminary, bounded support} (heuristic-labeled; human grading pending; no circuit isolated) \\
 \bottomrule
 \end{tabular}
 \end{table*}
+
+\subsection{Limitations and Directions for Future Work}
+Six concrete limitations bound the conclusions of this study and define the immediate next steps for resolving them:
+\begin{enumerate}
+  \item \textbf{Pending human behavioral validation:} Automatic heuristic labels cannot substitute for human ground truth. Exp~III's 144 blinded responses await authorized condition unblinding, and Exp~IV's 140 non-identity responses (`blinded\_response\_audit.csv') await independent human annotation before confirmatory causal claims can be established.
+  \item \textbf{Small scenario counts in high-dimensional space:} Evaluating 14--48 prompts in $d=896$ dimensions elevates cross-validation variance (e.g., Fold~3 AUROC $0.50$ in Exp~IV). Expanding the matched scenario bank across additional dual-use domains will tighten direction estimates and confidence intervals.
+  \item \textbf{Surface lexical overlap:} Because CPU TF-IDF nearly matched Layer~21 on binary authorization probing, future prompt suites should enforce stricter lexical and syntactic parity across authorization classes.
+  \item \textbf{Single-pair broad patching and prompt audit findings:} Enforcing `repetition\_penalty=1.0' left only one eligible broad-patching pair in Exp~II, and Exp~III's audit identified five evasive ambiguous prompts and seven action-type mismatches. Rewriting mismatched prompts and collecting multi-scenario bidirectional necessity-and-sufficiency contrasts under fixed decoding will strengthen causal generality.
+  \item \textbf{Truncation and single-site scope:} Compliant generations frequently reached the 160-token cap, and Exp~IV intervened only at the final prompt token of Layer~21 and Layer~18. Raising the generation ceiling and probing multi-position or multi-layer pathways will test whether the linear authorization direction contributes elsewhere in the network.
+  \item \textbf{Single compact model:} All findings pertain to one 0.5B-parameter model; replicating this protocol across larger model families is needed to assess scale dependence.
+\end{enumerate}
+
+\FloatBarrier
