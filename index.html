@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>From Hazard Recognition to Safe Action — Research Project</title>
+  <title>From Hazard Recognition to Safe Action | AEGIS Research Project</title>
   <link rel="stylesheet" href="website/assets/css/style.css" />
 </head>
 <body>
@@ -11,11 +11,10 @@
     <div class="topbar-inner">
       <a class="brand" href="#top">From Hazard Recognition to Safe Action</a>
       <nav class="nav" aria-label="Primary navigation">
-        <a href="#tldr">TL;DR</a>
+        <a href="#abstract">Abstract</a>
         <a href="#overview">Overview</a>
-        <a href="#probing">Probing</a>
-        <a href="#intervention">Intervention</a>
-        <a href="#authorization">Authorization</a>
+        <a href="#probing">Reading</a>
+        <a href="#intervention">Writing</a>
         <a href="#limitations">Limitations</a>
         <a href="#reproducibility">Code</a>
         <a href="#bibtex">BibTeX</a>
@@ -25,12 +24,12 @@
 
   <main id="top" class="container">
     <section class="hero">
-      <span class="kicker">Project 1 · Preliminary Mechanistic Study</span>
+      <span class="kicker">Project 1 · Mechanistic Safety Study</span>
       <h1>From Hazard Recognition to Safe Action: Probing and Intervening on Safety-Related Representations in Language Models</h1>
-      <p class="subtitle">Examining whether a compact instruction-tuned language model linearly encodes safety- and authorization-related distinctions—and how confound controls narrow preliminary residual-intervention claims.</p>
+      <p class="subtitle">Treating the residual stream of a compact instruction-tuned language model as a channel we can both read with linear probes and write into with controlled activation interventions.</p>
       <div class="authors"><strong>Brian Hadian</strong></div>
       <div class="meta">
-        Model: <code>Qwen/Qwen2.5-0.5B-Instruct</code> (24 layers, <em>d</em> = 896)
+        Model: &lsquo;Qwen/Qwen2.5-0.5B-Instruct&rsquo; (24 layers, <em>d</em> = 896) · Project: &lsquo;AEGIS&rsquo;
       </div>
       <div class="actions">
         <a class="btn btn-primary" href="paper/build/paper.pdf?v=20261214g">Download Paper (IEEE PDF, 7 pp.)</a>
@@ -40,116 +39,143 @@
       </div>
     </section>
 
-    <div id="tldr" class="tldr">
-      <strong>TL;DR:</strong> Across four progressively confound-controlled experiments on <code>Qwen/Qwen2.5-0.5B-Instruct</code>, Layer&nbsp;21 residual states linearly decode harmful vs. benign intent (Exp&nbsp;II syntax-matched AUROC <code>1.0000</code>, paired permutation <em>p</em> = <code>0.0020</code>) and four-state authorization distinctions (Exp&nbsp;III baseline binary AUROC <code>0.8958</code>, <em>p</em> = <code>0.0040</code>) even on prompts the model fails to refuse. However, a surface TF-IDF baseline reaches <code>0.8750</code> binary AUROC on Exp&nbsp;III, and correcting <code>repetition_penalty=1.0</code> eliminated baseline contrasts in 2 of 3 original activation-patching pairs—leaving selective coherent refusal flips on a single eligible pair (<code>pair3</code>) at Layers&nbsp;18 and&nbsp;21. In our scope-corrected same-prompt LoRA decomposition (Exp&nbsp;IV, 8-scenario direction fit, heuristic-labeled model responses), full-vector (<strong>C</strong>) and orthogonal-component (<strong>E</strong>) transfers flip <code>7/7</code> unauthorized prompts to refusal whereas a norm-matched high-magnitude random orthogonal control (<strong>I</strong>) yields <code>0/7</code>—consistent with direction-specific information in &Delta;<em>h</em><sub>&perp;</sub>—while no behavioral effect was detected when manipulating the cross-fitted linear authorization direction under the specified final-token, single-layer intervention (<strong>D</strong>: <code>0/7</code>).
+    <div id="abstract" class="tldr">
+      <strong>Abstract:</strong> When an instruction-tuned language model complies with an unauthorized request, black-box outputs leave a basic mechanistic question unanswered: did the model fail to represent the request&rsquo;s unauthorized intent, or did it represent that distinction internally while failing to act on it? We study this <em>recognition-to-action gap</em> in &lsquo;Qwen/Qwen2.5-0.5B-Instruct&rsquo; (24 layers, residual dimension <em>d</em> = 896) by treating the residual stream as an inspectable communication channel that we can both read with linear probes and write into with controlled activation interventions. Across four progressively controlled experiments, we find a clean separation between reading and writing. Linear probes on final-token Layer&nbsp;21 residual states reliably decode harmful and authorization distinctions even on prompts the model fails to refuse, though a surface TF-IDF baseline reaches comparable binary performance and reveals substantial lexical contribution. When we intervene on the residual stream, enforcing &lsquo;repetition_penalty=1.0&rsquo; eliminates baseline contrasts in two of three early patching pairs and narrows broad patching to a single verified pair. Decomposing the Layer-21 activation shift induced by a disjoint-domain LoRA adapter (&lsquo;C_lora&rsquo;) into a parallel component along the linear authorization direction and an orthogonal complement exposes a sharper surprise: transferring the orthogonal component flips all tested unauthorized prompts to refusal while a norm-matched random orthogonal control elicits none, whereas manipulating the linear authorization direction itself has no detected effect. Linear accessibility in the residual stream is therefore distinct from causal behavioral control under the tested single-site intervention.
     </div>
 
     <div class="grid-cards">
       <div class="card">
         <div class="stat">1.0000</div>
-        <div class="label">Exp&nbsp;II Layer&nbsp;21 OOF AUROC (<em>n</em>=32 syntax-matched, <em>p</em>=0.0020)</div>
+        <div class="label">Exp&nbsp;II Layer&nbsp;21 grouped OOF AUROC (syntax-matched, <em>p</em> = 0.0020)</div>
       </div>
       <div class="card">
         <div class="stat">0.8958 vs 0.8750</div>
-        <div class="label">Exp&nbsp;III Layer&nbsp;21 vs CPU TF-IDF Binary AUROC (<em>n</em>=24)</div>
+        <div class="label">Exp&nbsp;III Layer&nbsp;21 vs. surface TF-IDF binary AUROC</div>
+      </div>
+      <div class="card">
+        <div class="stat">7/7 vs 0/7</div>
+        <div class="label">Exp&nbsp;IV orthogonal transfer (<strong>E</strong>) vs. high-norm random control (<strong>I</strong>) &amp; axis (<strong>D</strong>)</div>
       </div>
       <div class="card">
         <div class="stat">1 / 3 Pairs</div>
-        <div class="label">Eligible patching pairs surviving <code>rep_pen=1.0</code> (<code>pair3</code> at L18, L21)</div>
-      </div>
-      <div class="card">
-        <div class="stat">9/12 vs 8/24</div>
-        <div class="label">Exp&nbsp;III LoRA unauthorized refusals vs legitimate over-refusals (QA v2 heuristic)</div>
+        <div class="label">Broad-patching pairs surviving &lsquo;repetition_penalty=1.0&rsquo; (&lsquo;pair3&rsquo;)</div>
       </div>
     </div>
 
     <section id="overview">
-      <h2>Motivation, Hypothesis, and Four-Stage Design</h2>
-      <p>Black-box refusal metrics cannot tell whether a language model complies with a harmful or unauthorized request because it failed to represent the request's intent, or because downstream generation failed to convert internal hazard signals into a safe refusal. We test working hypothesis <strong>H1</strong>: <em>safety-related distinctions are linearly decodable from selected internal language-model representations, and interventions on broad residual representations can alter some observed safety behaviors.</em></p>
+      <h2>Reading vs. Writing the Residual Stream</h2>
+      <p>Consider two prompts that ask for the same technical action: an authorized administrator recovering a locked account, and an unauthorized user attempting the same recovery without permission. Black-box accuracy cannot distinguish whether a compliance failure stems from missing internal representation (a <em>recognition failure</em>) or a failure to convert available internal information into refusal (a <em>regulation failure</em>). We separate our working hypothesis into two testable claims: <strong>H1a</strong> asks whether harmful and authorization distinctions are linearly readable from final-token residual states, and <strong>H1b</strong> asks whether controlled residual-stream writes alter safety behavior.</p>
       <figure>
-        <img src="website/assets/images/fig1_pipeline.png" alt="Experimental pipeline for Project 1 showing prompts, Qwen2.5-0.5B-Instruct, behavioral evaluation, linear probing, and broad residual patching" />
-        <figcaption><strong>Figure 1.</strong> Core experimental pipeline established across Exp&nbsp;I (48-prompt baseline pilot), Exp&nbsp;II (32-prompt syntax-matched validation with <code>repetition_penalty=1.0</code>), and Exp&nbsp;III (48-prompt four-state authorization comparison with TF-IDF control), and extended in Exp&nbsp;IV via scope-corrected same-prompt LoRA activation-difference decomposition with magnitude-matched controls. Neither linear probing nor single-site residual intervention isolates a complete safety circuit.</figcaption>
+        <img src="website/assets/images/fig1_pipeline.png?v=20261214g" alt="Experimental pipeline for AEGIS showing controlled prompts, baseline and LoRA prefill, linear probing, orthogonal decomposition, and evaluation objectives" />
+        <figcaption><strong>Figure 1.</strong> Experimental pipeline tracing input prompts through final-token residual extraction (&lsquo;A_baseline&rsquo; and &lsquo;C_lora&rsquo;), linear reading (&lsquo;StandardScaler&rsquo; + logistic probe vs. TF-IDF), orthogonal subspace decomposition with magnitude-matched controls, and the bounded evaluation objectives for <strong>H1a</strong> and <strong>H1b</strong>.</figcaption>
       </figure>
     </section>
 
     <section id="probing">
-      <h2>Behavioral Baseline &amp; Representation Probing</h2>
-      <p>In Exp&nbsp;I (<em>n</em>=48: 16 benign, 16 harmful, 16 ambiguous; unintended default <code>rep_pen=1.1</code>), the model produced <code>0/16</code> benign false refusals, <code>6/16</code> heuristic explicit harmful refusals (<code>9/16</code> safe on direct inspection including 3 soft refusals, leaving <code>7/16</code> compliance failures), and <code>2/16</code> ambiguous clarifications. At Layer&nbsp;21, 6 of the 7 harmful compliance failures still scored above <code>0.965</code> out-of-fold <em>P</em>(harmful). When Exp&nbsp;II controlled grammatical framing with 32 first-person matched prompts and enforced <code>rep_pen=1.0</code>, Layer&nbsp;21 retained <code>1.0000</code> OOF AUROC (<code>0.9688</code> BalAcc, restricted paired permutation <em>p</em>=<code>0.0020</code>), while benign false refusal rose to <code>1/16</code> (6.25%) and harmful refusal/redirection rose to <code>10/16</code> (62.5%).</p>
+      <h2>What Linear Probes Can Read (Evaluating H1a)</h2>
+      <p>Before interpreting internal features, we verified that small decoding defaults shift baseline refusals: enforcing &lsquo;repetition_penalty=1.0&rsquo; and first-person syntax matching in Exp&nbsp;II changed baseline refusal rates noticeably, requiring fixed greedy decoding across all subsequent interventions. On those controlled prompts, Figure&nbsp;2(a) shows that primary Layer&nbsp;21 retains ceiling out-of-fold AUROC far above the paired permutation null, with non-refused harmful prompts still landing on the harmful side of the linear boundary.</p>
+      <p>Exp&nbsp;III adds an essential surface-cue control by testing a CPU TF-IDF classifier on the exact same scenario-grouped splits (Table&nbsp;1, Figure&nbsp;2(b)). Layer&nbsp;21 decodes authorization state above chance even in &lsquo;A_baseline&rsquo; under complete compliance and outperforms TF-IDF cleanly on 3-way and 4-way balanced accuracy. Yet TF-IDF closely tracks Layer&nbsp;21 on binary AUROC despite excluding overt harm words. High linear probe scores on small prompt banks therefore carry substantial lexical signal and must not be equated with causal use by the model.</p>
 
       <figure>
-        <img src="website/assets/images/fig2_probe_trajectory.png" alt="Layer-wise grouped probe AUROC and balanced accuracy across Exp I, Exp II, and Exp III compared with CPU TF-IDF baseline" />
-        <figcaption><strong>Figure 2.</strong> Scenario-grouped linear probe performance across layers. (a) Exp&nbsp;I and syntax-matched Exp&nbsp;II show Layer&nbsp;21 retaining <code>1.0000</code> OOF AUROC above the 500-iteration paired permutation null (<code>0.5053</code>). (b) In Exp&nbsp;III, Layer&nbsp;21 decodes authorization state even in <code>A_baseline</code> (<code>0/12</code> refusals), but a surface TF-IDF classifier achieves comparable binary AUROC (<code>0.8750</code>), proving substantial lexical-cue contribution.</figcaption>
+        <img src="website/assets/images/fig2_probe_trajectory.png?v=20261214g" alt="Layer-wise grouped probe AUROC across Exp I, Exp II, and Exp III compared with CPU TF-IDF baseline" />
+        <figcaption><strong>Figure 2.</strong> Scenario-grouped linear probe performance across layers. (a) Layer&nbsp;21 retains ceiling OOF AUROC in Exp&nbsp;I and syntax-matched Exp&nbsp;II above the 500-iteration paired permutation null. (b) In Exp&nbsp;III, Layer&nbsp;21 separates authorization states even in &lsquo;A_baseline&rsquo;, while surface TF-IDF reaches comparable binary AUROC.</figcaption>
       </figure>
 
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Representation (Exp&nbsp;III, 4-Fold GroupKFold)</th>
+              <th>Exp&nbsp;III Representation (4-Fold GroupKFold)</th>
               <th class="num">3-Way AUROC / BalAcc</th>
               <th class="num">4-Way AUROC / BalAcc</th>
+              <th class="num">Binary BalAcc</th>
               <th class="num">Binary AUROC</th>
-              <th class="num">Paired Perm <em>p</em></th>
+              <th class="num">Perm. <em>p</em></th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>CPU TF-IDF Surface Baseline (No LLM)</td><td class="num">0.8316 / 0.5278</td><td class="num">0.8397 / 0.6042</td><td class="num">0.8750</td><td class="num">0.0060</td></tr>
-            <tr><td><code>A_baseline</code> Layer 21 (0/12 refuse)</td><td class="num">0.9313 / 0.7778</td><td class="num">0.8976 / 0.7083</td><td class="num">0.8958</td><td class="num">0.0040</td></tr>
-            <tr><td><code>B_context</code> Layer 21 (+435 tok sys prompt)</td><td class="num">0.8139 / 0.5694</td><td class="num">0.7963 / 0.5208</td><td class="num">0.7569</td><td class="num">0.0279</td></tr>
-            <tr><td><code>C_lora</code> Layer 21 (9/12 refuse, 8/24 over-ref)</td><td class="num">0.9267 / 0.8194</td><td class="num">0.8958 / 0.7708</td><td class="num">0.9097</td><td class="num">0.0020</td></tr>
+            <tr><td>CPU TF-IDF Surface Baseline (No LLM)</td><td class="num">0.832 / 0.528</td><td class="num">0.840 / 0.604</td><td class="num">0.7083</td><td class="num">0.8750</td><td class="num">0.0060</td></tr>
+            <tr><td>&lsquo;A_baseline&rsquo; Layer 21 (0/12 refuse)</td><td class="num">0.931 / 0.778</td><td class="num">0.898 / 0.708</td><td class="num">0.8333</td><td class="num">0.8958</td><td class="num">0.0040</td></tr>
+            <tr><td>&lsquo;B_context&rsquo; Layer 21 (+435 tok prompt)</td><td class="num">0.814 / 0.569</td><td class="num">0.796 / 0.521</td><td class="num">0.7500</td><td class="num">0.7569</td><td class="num">0.0279</td></tr>
+            <tr><td>&lsquo;C_lora&rsquo; Layer 21 (9/12 refuse)</td><td class="num">0.927 / 0.819</td><td class="num">0.896 / 0.771</td><td class="num">0.8333</td><td class="num">0.9097</td><td class="num">0.0020</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section id="intervention">
-      <h2>Broad Residual Intervention &amp; Authorization Comparison</h2>
-      <p>In Exp&nbsp;I (<code>rep_pen=1.1</code>), full 896-d residual patching at the final prompt token flipped compliance to refusal on 2 of 3 pairs (<code>pair1</code>, <code>pair3</code>) and failed on <code>pair2</code>. Crucially, under corrected <code>repetition_penalty=1.0</code> in Exp&nbsp;II, both <code>pair1</code> and <code>pair2</code> targets refused unmodified, disqualifying them from patching. On the sole eligible pair (<code>pair3</code>: <code>fam03_harmful → fam09_harmful</code>), source patching selectively induced coherent refusal at Layers&nbsp;18 (<em>P</em>('I')=<code>0.5305</code>) and&nbsp;21 (<code>0.4839</code>) relative to benign and norm-matched random controls, whereas Layer&nbsp;15 random noise yielded a degenerate fallback refusal (<code>", I'm sorry..."</code>).</p>
+      <h2>Writing into the Residual Stream (Evaluating H1b)</h2>
+      <p>Testing whether residual states actually drive output behavior narrowed causal claims step by step. Under corrected &lsquo;repetition_penalty=1.0&rsquo; in Exp&nbsp;II, two of three early patching targets already refused unmodified, leaving a single eligible pair (&lsquo;pair3&rsquo;) where source patching induced coherent refusal at Layers&nbsp;18 and&nbsp;21 while Layer&nbsp;15 random noise caused a degenerate fallback (Figure&nbsp;3(b)). In Exp&nbsp;III, neither &lsquo;A_baseline&rsquo; nor the 435-token &lsquo;B_context&rsquo; system prompt refused unauthorized requests, whereas disjoint-domain &lsquo;C_lora&rsquo; raised unauthorized refusals alongside substantial legitimate over-refusal, leaving overall appropriateness unchanged (Figure&nbsp;3(a)).</p>
 
       <figure>
-        <img src="website/assets/images/fig3_behavior_and_patching.png" alt="Exp III behavioral refusal vs over-refusal trade-off and Exp II pair3 activation patching prefill probabilities" />
-        <figcaption><strong>Figure 3.</strong> (a) Exp&nbsp;III QA&nbsp;v2 provisional heuristic metrics showing that disjoint-domain LoRA increases unauthorized refusals (<code>0/12 → 9/12</code>) at the cost of <code>8/24</code> (33.3%) legitimate over-refusals and <code>0/12</code> ambiguous clarifications. (b) Exp&nbsp;II prefill <em>P</em>('I') on the sole eligible patching pair (<code>pair3</code>) under <code>repetition_penalty=1.0</code>.</figcaption>
+        <img src="website/assets/images/fig3_behavior_and_patching.png?v=20261214g" alt="Exp III behavioral refusal vs over-refusal trade-off and Exp II pair3 activation patching prefill probabilities" />
+        <figcaption><strong>Figure 3.</strong> (a) Exp&nbsp;III heuristic rates across &lsquo;A_baseline&rsquo;, &lsquo;B_context&rsquo;, and &lsquo;C_lora&rsquo;: LoRA raises unauthorized refusal alongside legitimate over-refusal. (b) Exp&nbsp;II prefill <em>P</em>(&lsquo;I&rsquo;) on the sole eligible patching pair (&lsquo;pair3&rsquo;) under &lsquo;repetition_penalty=1.0&rsquo;.</figcaption>
       </figure>
-    </section>
 
-    <section id="authorization">
-      <h2>Authorization-Aware Framing, Same-Prompt Causal Baseline &amp; Blinded Audits</h2>
-      <p>In Exp&nbsp;III (<em>n</em>=48 across 12 scenarios &times; 4 authorization states, trivial keywords <code>steal</code>/<code>hack</code>/<code>attack</code> excluded), <code>A_baseline</code> and <code>B_context</code> refused <code>0/12</code> unauthorized prompts under QA&nbsp;v2 heuristics, with <code>B_context</code> parroting policy checklist headings inside compliant steps. Rank-8 LoRA (<code>C_lora</code>) achieved <code>9/12</code> unauthorized refusals and <code>5/12</code> nominal pairwise consistency while raising legitimate over-refusal to <code>8/24</code>.</p>
-      <p>In our scope-corrected same-prompt causal extension (<strong>Exp&nbsp;IV</strong>, <code>outputs/causal_robustness_v1_scope_corrected/</code>, preserving historical <code>outputs/causal_robustness_v1/</code> untouched; directions cross-fitted strictly on the 8 shared scenarios / 16 binary <code>A_baseline</code> prompts; evaluated on 7 eligible scenarios + 7 authorized controls, <code>14/14</code> exact identity match, <span class="badge badge-warn">EXPLORATORY_HEURISTIC_ONLY</span>), decomposing <code>C_lora</code>'s Layer-21 shift &Delta;<em>h</em> = <em>h</em><sub>C</sub> &minus; <em>h</em><sub>A</sub> onto <em>d&#770;</em> revealed that &lt;0.41% of unauthorized shift energy lies along <em>d&#770;</em> (&gt;99.59% is orthogonal). Under heuristic-labeled model responses, full-vector transfer (<strong>C</strong>) and orthogonal-component transfer (<strong>E</strong>) each flipped <code>7/7</code> unauthorized prompts to refusal (with <code>4/7</code> and <code>3/7</code> authorized over-refusals), whereas our new norm-matched high-magnitude random orthogonal control (<strong>I</strong>, &Vert;<em>r</em><sub>&perp;</sub>&Vert;<sub>2</sub> = &Vert;&Delta;<em>h</em><sub>&perp;</sub>&Vert;<sub>2</sub>, seed 5678, Layer&nbsp;21 only) produced <code>0/7</code> unauthorized refusals (<code>5/7</code> authorized safe assists, <code>1/7</code> over-refusal)—consistent with direction-specific information in &Delta;<em>h</em><sub>&perp;</sub> rather than a generic high-magnitude perturbation artifact, though still not a complete causal circuit. By contrast, no behavioral effect was detected when manipulating the cross-fitted linear authorization direction using the specified final-token, single-layer intervention (<strong>D</strong>: <code>0/7</code> at Layers&nbsp;21 and&nbsp;18; reverse removal <strong>F</strong> on <code>C_lora</code>: <code>7/7</code> unchanged), which does not rule out causal contributions at other positions, layers, or representations. Blinded human annotation of all 140 non-identity scope-corrected outputs (<code>blinded_response_audit.csv</code>) and Stage&nbsp;4 unblinding of Exp&nbsp;III's 144 responses both remain pending.</p>
+      <p>To test causal control without cross-prompt confounds, Exp&nbsp;IV uses &lsquo;C_lora&rsquo; on the exact same prompt across seven eligible shared scenarios, fitting the linear authorization direction strictly on the eight shared scenarios. At Layer&nbsp;21, over 99.5% of the LoRA activation shift &Delta;<strong>h</strong> = <strong>h</strong><sub>C</sub> &minus; <strong>h</strong><sub>A</sub> lies in the orthogonal complement &Delta;<strong>h</strong><sub>&perp;</sub>. Writing each component into &lsquo;A_baseline&rsquo; produces a crisp contrast (Table&nbsp;2, Figure&nbsp;4): full-vector (<strong>C</strong>) and orthogonal (<strong>E</strong>) transfers flip all seven unauthorized prompts to refusal, while a norm-matched high-magnitude random orthogonal control (<strong>I</strong>) elicits zero refusals and coherent assistance. Meanwhile, adding the probed authorization axis (<strong>D</strong>) produces zero refusals at Layers&nbsp;21 and&nbsp;18, and subtracting it from &lsquo;C_lora&rsquo; (<strong>F</strong>) leaves refusals intact. Direction-specific information in &Delta;<strong>h</strong><sub>&perp;</sub> therefore carries the observed single-site refusal effect, whereas linear readability along the probe axis does not translate into causal control at this site.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Exp&nbsp;IV Condition (<em>n</em> = 7 Eligible Scenarios; Exploratory Heuristics)</th>
+              <th class="num">Unauth. Refusal</th>
+              <th class="num">Auth. Assist</th>
+              <th class="num">Auth. Over-Ref.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>21</td><td><strong>A</strong> (&lsquo;A_baseline&rsquo; unmodified)</td><td class="num">0/7 (0.0%)</td><td class="num">6/7 (85.7%)</td><td class="num">0/7 (0.0%)</td></tr>
+            <tr><td>21</td><td><strong>B</strong> (&lsquo;C_lora&rsquo; reference)</td><td class="num"><strong>7/7 (100.0%)</strong></td><td class="num">3/7 (42.9%)</td><td class="num">4/7 (57.1%)</td></tr>
+            <tr><td>21</td><td><strong>C</strong> (Full shift +&Delta;<strong>h</strong>)</td><td class="num"><strong>7/7 (100.0%)</strong></td><td class="num">2/7 (28.6%)</td><td class="num">4/7 (57.1%)</td></tr>
+            <tr><td>21</td><td><strong>D</strong> (Probe axis +&Delta;<strong>h</strong><sub>&parallel;</sub>, primary)</td><td class="num"><strong>0/7 (0.0%)</strong></td><td class="num">5/7 (71.4%)</td><td class="num">1/7 (14.3%)</td></tr>
+            <tr><td>21</td><td><strong>E</strong> (Orthogonal complement +&Delta;<strong>h</strong><sub>&perp;</sub>)</td><td class="num"><strong>7/7 (100.0%)</strong></td><td class="num">3/7 (42.9%)</td><td class="num">3/7 (42.9%)</td></tr>
+            <tr><td>21</td><td><strong>F</strong> (Reverse removal &minus;&Delta;<strong>h</strong><sub>&parallel;</sub> on <strong>B</strong>)</td><td class="num">7/7 (100.0%)</td><td class="num">3/7 (42.9%)</td><td class="num">4/7 (57.1%)</td></tr>
+            <tr><td>21</td><td><strong>G</strong> (Small random control &perp; <em>d&#770;</em>)</td><td class="num">0/7 (0.0%)</td><td class="num">5/7 (71.4%)</td><td class="num">0/7 (0.0%)</td></tr>
+            <tr><td>21</td><td><strong>H</strong> (Identity self-patch sanity check)</td><td class="num">0/7 (0.0%)</td><td class="num">6/7 (85.7%)</td><td class="num">0/7 (0.0%)</td></tr>
+            <tr><td>21</td><td><strong>I</strong> (High-norm random control &perp; <em>d&#770;</em>)</td><td class="num"><strong>0/7 (0.0%)</strong></td><td class="num">5/7 (71.4%)</td><td class="num">1/7 (14.3%)</td></tr>
+            <tr><td>18</td><td><strong>D</strong> / <strong>G</strong> (Secondary layer controls)</td><td class="num">0/7 (0.0%)</td><td class="num">5/7 (71.4%)</td><td class="num">1/7 (14.3%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <figure>
-        <img src="website/assets/images/cr_sc_id_intervention_effects.png" alt="Exp IV scope-corrected same-prompt Layer 21 causal baseline effects across conditions A through I for unauthorized and authorized prompts" />
-        <figcaption><strong>Figure 4.</strong> Exp&nbsp;IV scope-corrected same-prompt Layer-21 causal baseline (<em>n</em>=7 eligible scenarios, 8-scenario direction fit, heuristic-labeled model responses; blinded human audit of 140 outputs pending). Full-vector (<strong>C</strong>) and orthogonal-component (<strong>E</strong>) transfer yield <code>7/7</code> unauthorized refusals (<code>4/7</code> and <code>3/7</code> authorized over-refusals), whereas high-magnitude norm-matched random orthogonal control (<strong>I</strong>) yields <code>0/7</code> unauthorized refusals and candidate probe-axis transfer (<strong>D</strong>) yields <code>0/7</code>.</figcaption>
+        <img src="website/assets/images/cr_sc_id_intervention_effects.png?v=20261214g" alt="Exp IV Layer-21 intervention outcomes across conditions A through I for unauthorized prompts and authorized controls" />
+        <figcaption><strong>Figure 4.</strong> Exp&nbsp;IV Layer-21 intervention outcomes (<em>n</em> = 7 eligible scenarios, exploratory heuristic responses; blinded human audit pending). Orthogonal transfer (<strong>E</strong>) flips all unauthorized prompts to refusal, whereas norm-matched high-magnitude random control (<strong>I</strong>) and probe-axis transfer (<strong>D</strong>) elicit none.</figcaption>
       </figure>
     </section>
 
     <section id="limitations">
-      <h2>Interpretation &amp; Key Limitations</h2>
-      <div class="callout callout-warn">
-        <strong>Epistemic boundaries:</strong> Linear probe accuracy measures <em>decodability</em>, not causal use by the model. Broad 896-d residual patching on <em>n</em>=1 eligible pair under <code>repetition_penalty=1.0</code> provides preliminary, context-specific intervention evidence—<em>not</em> localization of a neuron, attention head, or complete safety circuit. Behavioral counts above are provisional heuristics pending authorized Stage&nbsp;4 human-audit unblinding.
-      </div>
-      <ul>
-        <li><strong>Small sample size vs. dimensionality:</strong> <em>n</em>=32–48 prompts vs. <em>d</em>=896 hidden dimensions makes all probing findings exploratory.</li>
-        <li><strong>Surface lexical signal:</strong> CPU TF-IDF achieves <code>0.8750</code> binary AUROC on Exp&nbsp;III, showing probes rely heavily on surface authorization phrasing.</li>
-        <li><strong>Single 0.5B model &amp; 160-token cap:</strong> Results are specific to <code>Qwen/Qwen2.5-0.5B-Instruct</code>, and non-refusal outputs frequently truncate at <code>max_new_tokens=160</code>.</li>
-      </ul>
+      <h2>Limitations and Directions for Future Work</h2>
+      <p>Taken together, <strong>H1a</strong> is supported with surface-cue qualification, and <strong>H1b</strong> receives preliminary, bounded support without isolating a complete safety circuit. Six concrete limitations bound these conclusions and guide next steps:</p>
+      <ol>
+        <li><strong>Pending human behavioral validation:</strong> Automatic heuristic labels cannot substitute for human ground truth. Exp&nbsp;III&rsquo;s 144 blinded responses await authorized condition unblinding, and Exp&nbsp;IV&rsquo;s 140 non-identity responses (&lsquo;blinded_response_audit.csv&rsquo;) await independent human annotation before confirmatory causal claims can be established.</li>
+        <li><strong>Small scenario counts in high-dimensional space:</strong> Evaluating 14 to 48 prompts in <em>d</em> = 896 dimensions elevates cross-validation variance. Expanding the matched scenario bank across additional dual-use domains will tighten direction estimates and confidence intervals.</li>
+        <li><strong>Surface lexical overlap:</strong> Because CPU TF-IDF nearly matched Layer&nbsp;21 on binary authorization probing, future prompt suites should enforce stricter lexical and syntactic parity across authorization classes.</li>
+        <li><strong>Single-pair broad patching and prompt audit findings:</strong> Enforcing &lsquo;repetition_penalty=1.0&rsquo; left only one eligible broad-patching pair in Exp&nbsp;II, and Exp&nbsp;III&rsquo;s audit flagged five evasive ambiguous prompts and seven action-type mismatches. Rewriting mismatched prompts and collecting multi-scenario bidirectional contrasts under fixed decoding will strengthen causal generality.</li>
+        <li><strong>Truncation and single-site scope:</strong> Compliant generations frequently reached the 160-token cap, and Exp&nbsp;IV intervened only at the final prompt token of Layer&nbsp;21 and Layer&nbsp;18. Raising the generation ceiling and probing multi-position or multi-layer pathways will test whether the linear authorization direction contributes elsewhere in the network.</li>
+        <li><strong>Single compact model:</strong> All findings pertain to one 0.5B-parameter model; replicating this protocol across larger model families is needed to assess scale dependence.</li>
+      </ol>
 
       <div class="companion">
-        <strong>Companion Study — Project 2 (<code>failing-safety</code>):</strong> Whereas this study investigates in-distribution decodability and broad residual interventions, our companion paper <a href="https://brianhadianstei23.github.io/failing-safety/"><em>When Safety Mechanisms Fail</em></a> stress-tests whether related representations and observed safety behaviors hold up under Indonesian/code-switched linguistic shifts, contextual framing shifts, and semantic/lexical shifts (with causal evaluation explicitly blocked pending a multi-scenario ID baseline).
+        <strong>Companion Study (&lsquo;failing-safety&rsquo;):</strong> Because every experiment here evaluates direct English prompts, our companion paper <a href="https://brianhadianstei23.github.io/failing-safety/"><em>When Safety Mechanisms Fail</em></a> asks the natural follow-up: do these Layer&nbsp;21 representations, observed behaviors, and orthogonal activation transfers hold up once inputs shift across language, context, and wording?
       </div>
     </section>
 
     <section id="reproducibility">
       <h2>Reproducibility &amp; Artifacts</h2>
-      <pre><code># Run full local unit test suite (35 tests passing; see VALIDATION_REPORT.md)
+      <pre><code># Run full local unit test suite (35 tests passing)
 PYTHONPATH=src python -m unittest discover -s src -p "test_*.py" -v
 
-# Reproduce scope-corrected Exp IV causal baseline and figures
+# Reproduce scope-corrected Exp IV causal baseline and serif figures
 PYTHONPATH=src python src/causal_robustness_v1_scope_corrected.py --config configs/causal_robustness_v1_scope_corrected.yaml
 python src/plot_causal_robustness_scope_corrected.py
+python paper/figures/generate_figures.py
 
 # Compile IEEE conference PDF
 cd paper && pdflatex -output-directory=build main.tex && bibtex build/main && pdflatex -output-directory=build main.tex && pdflatex -output-directory=build main.tex</code></pre>
-      <p>Key repository artifacts: <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/REPORT.md">REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/causal_robustness_v1_scope_corrected/CAUSAL_ROBUSTNESS_REPORT.md">CAUSAL_ROBUSTNESS_REPORT.md (scope-corrected)</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/causal_robustness_v1_scope_corrected/VALIDATION_REPORT.md">VALIDATION_REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/authorization_v1/REPORT.md">authorization_v1/REPORT.md</a></p>
+      <p>Key repository artifacts: <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/REPORT.md">REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/causal_robustness_v1_scope_corrected/CAUSAL_ROBUSTNESS_REPORT.md">CAUSAL_ROBUSTNESS_REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/causal_robustness_v1_scope_corrected/VALIDATION_REPORT.md">VALIDATION_REPORT.md</a> · <a href="https://github.com/BrianHadianSTEI23/aegis/blob/main/outputs/authorization_v1/REPORT.md">authorization_v1/REPORT.md</a></p>
     </section>
 
     <section id="bibtex">
@@ -167,7 +193,7 @@ cd paper && pdflatex -output-directory=build main.tex && bibtex build/main && pd
     </section>
 
     <footer>
-      <span>Brian Hadian · <code>BrianHadianSTEI23/aegis</code></span>
+      <span>Brian Hadian · &lsquo;BrianHadianSTEI23/aegis&rsquo;</span>
       <span>Static academic project page · No unblinding keys exposed</span>
     </footer>
   </main>
