@@ -58,40 +58,104 @@ def save_both(fig: plt.Figure, stem: str) -> None:
     plt.close(fig)
 
 
+def _gradient_node(ax, cx, cy, w, h, c_top, c_bot, title, rep, edge="#3A404A", ls="-", lw=1.0, radius=0.18):
+    """Draw a compact matte pill/rounded node with an intuitive vertical color gradient."""
+    from matplotlib.colors import LinearSegmentedColormap
+    patch = mpatches.FancyBboxPatch(
+        (cx - w / 2, cy - h / 2), w, h,
+        boxstyle=f"round,pad=0.0,rounding_size={radius}",
+        facecolor="none", edgecolor=edge, linewidth=lw, linestyle=ls, zorder=4
+    )
+    ax.add_patch(patch)
+    grad = np.linspace(0, 1, 128).reshape(128, 1)
+    cmap = LinearSegmentedColormap.from_list("node_grad", [c_top, c_bot])
+    im = ax.imshow(
+        grad, aspect="auto", cmap=cmap, origin="upper",
+        extent=[cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2], zorder=3
+    )
+    im.set_clip_path(patch)
+    ax.text(cx, cy + h * 0.17, title, fontsize=7.6, fontweight="bold", color=INK, ha="center", va="center", zorder=5)
+    ax.text(cx, cy - h * 0.20, rep, fontsize=6.8, color="#3F4752", ha="center", va="center", zorder=5)
+
+
+def _edge(ax, p1, p2, label="", rad=0.0, lx=0.0, ly=0.0, ls="-", ha="center"):
+    """Draw a neutral uncolored (charcoal) straight or gently curved arrow with function label."""
+    ax.annotate(
+        "", xy=p2, xytext=p1,
+        arrowprops=dict(
+            arrowstyle="-|>", lw=1.05, color="#3A404A", linestyle=ls,
+            connectionstyle=f"arc3,rad={rad}", shrinkA=2, shrinkB=2
+        ),
+        zorder=2
+    )
+    if label:
+        mx = (p1[0] + p2[0]) / 2 + lx
+        my = (p1[1] + p2[1]) / 2 + ly
+        ax.text(
+            mx, my, label, fontsize=6.4, color="#4A525E", ha=ha, va="center",
+            bbox=dict(facecolor="#FFFFFF", edgecolor="none", pad=1.0, alpha=0.88), zorder=6
+        )
+
+
 def make_fig1_pipeline() -> None:
-    """Open, border-light Transformer Circuits schematic (no packed soap boxes)."""
-    fig, ax = plt.subplots(figsize=(8.8, 2.55))
-    ax.set_xlim(0, 10.2)
-    ax.set_ylim(0, 3.05)
+    """Expanded node-and-function-arrow architecture for AEGIS separated by horizontal dotted lines."""
+    fig, ax = plt.subplots(figsize=(9.2, 4.7))
+    ax.set_xlim(0, 10.6)
+    ax.set_ylim(0, 5.4)
     ax.axis("off")
 
-    def node(x, y, w, h, top_tag, title, sub, bg, accent):
-        ax.add_patch(mpatches.Rectangle((x, y), w, h, facecolor=bg, edgecolor="none"))
-        ax.plot([x, x + w], [y + h, y + h], color=accent, lw=2.2, solid_capstyle="butt")
-        ax.text(x + 0.12, y + h - 0.14, top_tag, fontsize=6.4, fontweight="bold", color=accent, ha="left", va="top")
-        ax.text(x + 0.12, y + h - 0.38, title, fontsize=8.0, fontweight="bold", color=INK, ha="left", va="top")
-        ax.text(x + 0.12, y + h - 0.68, sub, fontsize=6.8, color=MUTED, ha="left", va="top", linespacing=1.28)
+    # Horizontal dotted level dividers (no outer soap boxes)
+    levels = [
+        (4.78, "INPUT"),
+        (3.52, "RESIDUAL\nSTREAM"),
+        (2.12, "READ &\nWRITE"),
+        (0.75, "OBJECTIVES\n& OUTPUTS"),
+    ]
+    for y_sep in (4.16, 2.84, 1.44):
+        ax.axhline(y_sep, xmin=0.01, xmax=0.99, color="#B6BFC9", ls=":", lw=1.0, zorder=1)
+    for y_lbl, txt in levels:
+        ax.text(0.10, y_lbl, txt, fontsize=6.8, fontweight="bold", color="#68727E", ha="left", va="center")
 
-    def flow(x1, y1, x2, y2, color=MUTED, ls="-"):
-        ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                    arrowprops=dict(arrowstyle="-|>", lw=1.25, color=color, linestyle=ls, shrinkA=3, shrinkB=3))
+    # Level 1: Input prompts
+    _gradient_node(ax, 5.65, 4.78, 3.05, 0.72, "#F5F7F9", "#E6EBF0",
+                   "Controlled Prompts (Exp I–IV)", r"$x$: 48 / 32 / 48 / 14 tokens")
 
-    node(0.10, 0.90, 2.02, 1.38, "INPUT", "Controlled Prompts", "Exp I–IV\n(benign / auth)", SLATE_LT, INK)
-    node(2.54, 0.90, 2.02, 1.38, "RESIDUAL STREAM", "Qwen2.5-0.5B", "24 layers, $d = 896$\nfinal token $h_{21}$", BLUE_LT, BLUE)
-    flow(2.15, 1.59, 2.51, 1.59, INK)
+    # Level 2: Model forward passes (depth gradient: pale -> steel blue; baseline -> terracotta for LoRA)
+    _gradient_node(ax, 3.35, 3.50, 2.45, 0.78, "#EEF4F8", "#C8DCEB",
+                   "A_baseline Prefill", r"$h_A(x) \in \mathbb{R}^{896}$ (L0$\to$L21)")
+    _gradient_node(ax, 7.95, 3.50, 2.45, 0.78, "#E6EEF5", "#E8C9BC",
+                   "C_lora Prefill (rank-8)", r"$h_C(x) \in \mathbb{R}^{896}$ (same $x$)")
 
-    node(5.04, 1.72, 2.28, 1.18, "READ", "Linear Probe", "Grouped OOF AUROC\nvs. surface TF-IDF", SAGE_LT, SAGE)
-    flow(4.59, 1.82, 5.01, 2.28, SAGE)
+    _edge(ax, (4.70, 4.42), (3.65, 3.90), "chat template\n(rep_pen = 1.0)", rad=0.10, lx=-0.55, ly=0.05)
+    _edge(ax, (6.60, 4.42), (7.65, 3.90), "LoRA adapters\n(q_proj, v_proj)", rad=-0.10, lx=0.58, ly=0.05)
 
-    node(5.04, 0.36, 2.28, 1.18, "INTERVENE", "Activation Patch", r"LoRA $\Delta h = \Delta h_\parallel + \Delta h_\perp$" + "\n+ random controls G, I", TERRA_LT, TERRA)
-    flow(4.59, 1.34, 5.01, 0.96, TERRA)
+    # Level 3: Read (Surface + Probe) and Write (Decomposition + Controls)
+    _gradient_node(ax, 1.95, 2.12, 1.95, 0.78, "#F2F5F3", "#DCE6DF",
+                   "Surface Baseline", r"$\phi_{\mathrm{TF\text{-}IDF}}(x)$")
+    _gradient_node(ax, 4.35, 2.12, 2.10, 0.78, "#EAF2F7", "#C2D8E8",
+                   "Linear Probe", r"$\hat{d} \in \mathbb{R}^{896}$ (8-scen)")
+    _gradient_node(ax, 6.95, 2.12, 2.20, 0.78, "#D4E3EE", "#E6BFA9",
+                   "Orthogonal Split", r"$\Delta h = \Delta h_\parallel + \Delta h_\perp$")
+    _gradient_node(ax, 9.45, 2.12, 1.95, 0.78, "#F4F5F6", "#DFE3E8",
+                   "Random Controls", r"$r_G, r_\perp \perp \hat{d}$")
 
-    node(7.80, 0.90, 2.26, 1.38, "BEHAVIOR", "Observed Action", "Refusal vs. compliance\nvs. over-refusal", SLATE_LT, INK)
-    flow(7.35, 2.25, 7.77, 1.82, MUTED, ls="--")
-    flow(7.35, 0.96, 7.77, 1.36, TERRA)
+    _edge(ax, (4.12, 4.78), (1.75, 2.52), "word/char\nTF-IDF", rad=0.28, lx=-1.28, ly=0.12)
+    _edge(ax, (3.65, 3.10), (4.20, 2.52), "StandardScaler\n+ LogReg", rad=0.08, lx=-0.42, ly=0.02)
+    _edge(ax, (4.35, 3.18), (6.35, 2.52), r"$\Delta h = h_C - h_A$", rad=-0.08, lx=0.05, ly=0.12)
+    _edge(ax, (7.70, 3.10), (7.15, 2.52), "same-prompt\ndiff (L21/18)", rad=-0.08, lx=0.45, ly=0.02)
+    _edge(ax, (5.42, 2.12), (5.83, 2.12), "proj", rad=0.0, ly=0.16)
+    _edge(ax, (8.07, 2.12), (8.46, 2.12), "norm", rad=0.0, ly=0.16, ls="--")
 
-    ax.text(5.1, 0.08, r"Reading a feature linearly ($h_{21}$) is distinct from causally steering generation ($\Delta h_\perp$ vs. $\Delta h_\parallel$).",
-            fontsize=7.2, style="italic", color=MUTED, ha="center", va="center")
+    # Level 4: Objectives & Outputs
+    _gradient_node(ax, 3.15, 0.72, 2.95, 0.80, "#EEF5F0", "#CBE0D2",
+                   "H1a: Linear Decodability", r"Grouped OOF AUROC, BalAcc ($p$)")
+    _gradient_node(ax, 7.65, 0.72, 3.75, 0.80, "#FBF0EC", "#E8C2B3",
+                   "H1b: Behavioral Action (Audit Pending)", r"$Y \in \mathcal{T}_7$: E = 7/7 vs. I = 0/7, D = 0/7", ls="--")
+
+    _edge(ax, (2.15, 1.72), (2.75, 1.13), "4-fold GroupKFold", rad=0.10, lx=-0.52, ly=-0.02)
+    _edge(ax, (4.20, 1.72), (3.65, 1.13), "500x perm. test", rad=-0.10, lx=0.48, ly=-0.02)
+    _edge(ax, (6.95, 1.72), (7.25, 1.13), "prefill hook + greedy\n(C, D, E, F)", rad=0.10, lx=-0.55, ly=-0.02)
+    _edge(ax, (9.20, 1.72), (8.45, 1.13), "norm-matched hook\n(G, I, H)", rad=-0.12, lx=0.55, ly=-0.02)
 
     save_both(fig, "fig1_pipeline")
 
