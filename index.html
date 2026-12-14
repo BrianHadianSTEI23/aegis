@@ -68,7 +68,7 @@
       <p>Black-box refusal metrics cannot tell whether a language model complies with a harmful or unauthorized request because it failed to represent the request's intent, or because downstream generation failed to convert internal hazard signals into a safe refusal. We test working hypothesis <strong>H1</strong>: <em>safety-related distinctions are linearly decodable from selected internal language-model representations, and interventions on broad residual representations can alter some observed safety behaviors.</em></p>
       <figure>
         <img src="website/assets/images/fig1_pipeline.png" alt="Experimental pipeline for Project 1 showing prompts, Qwen2.5-0.5B-Instruct, behavioral evaluation, linear probing, and broad residual patching" />
-        <figcaption><strong>Figure 1.</strong> Experimental pipeline across Exp&nbsp;I (48-prompt baseline pilot), Exp&nbsp;II (32-prompt syntax-matched validation with <code>repetition_penalty=1.0</code>), and Exp&nbsp;III (48-prompt four-state authorization comparison with TF-IDF control). Broad 896-d residual patching tests preliminary layer-level sufficiency and does not isolate a mechanistic safety circuit.</figcaption>
+        <figcaption><strong>Figure 1.</strong> Core experimental pipeline established across Exp&nbsp;I (48-prompt baseline pilot), Exp&nbsp;II (32-prompt syntax-matched validation with <code>repetition_penalty=1.0</code>), and Exp&nbsp;III (48-prompt four-state authorization comparison with TF-IDF control), and extended in Exp&nbsp;IV via scope-corrected same-prompt LoRA activation-difference decomposition with magnitude-matched controls. Neither linear probing nor single-site residual intervention isolates a complete safety circuit.</figcaption>
       </figure>
     </section>
 
